@@ -311,7 +311,7 @@ El esquema de la base se versiona con **migraciones de dbmate** (`api/db/migrati
 asado y sus aplicaciones son **software libre**, bajo la **GNU AGPL v3 o posterior**
 ([`LICENSE`](LICENSE)). `utilidades.h` y las plantillas son MIT (los programas de los alumnos son de
 ellos), la documentación es CC BY-SA 4.0 y la marca asado tiene su [política de uso](TRADEMARKS.md).
-Detalle en [`LICENSING.md`](LICENSING.md); cómo contribuir, en [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Detalle en [`LICENSING.md`](LICENSING.md); cómo contribuir, en [`CONTRIBUTING.md`](CONTRIBUTING.md), y el [código de conducta](CODE_OF_CONDUCT.md).
 
 Todos los componentes de terceros son libres y se sirven desde el propio servidor (ningún recurso
 del navegador viene de un CDN); ver [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

@@ -33,7 +33,7 @@ Primera versión pública.
 - Gateway de aplicaciones con backend propio (`docs/GATEWAY_APPS.md`): identidad firmada, cupo de
   invitados, registro de actividad declarado por la app y paneles de administración por app con
   administradores de la app y alcance para docentes.
-- Política de seguridad (`SECURITY.md`) con reporte privado de GitHub o por email, y
+- Código de conducta (Contributor Covenant 2.1 en español) y política de seguridad (`SECURITY.md`) con reporte privado de GitHub o por email, y
   `/.well-known/security.txt` (RFC 9116) en el frontend.
 - Instalación y mantenimiento con Docker (`./start_docker.sh`, `./gestionar.sh`) y suite de pruebas
   (`./scripts/pruebas.sh`).
