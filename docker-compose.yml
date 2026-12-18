@@ -1,4 +1,4 @@
-# IDE Online C23 - Fundamentos de Programación
+# asado - Ambiente de Software para Aprender a Desarrollar Online
 #
 #   frontend (Nginx)  →  api (Tornado + GCC)  →  db (PostgreSQL)
 #                                             →  redis (sesiones)

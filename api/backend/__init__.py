@@ -1,1 +1,1 @@
-"""Backend del IDE Online C23 (Fundamentos de Programación)."""
+"""Backend de asado: API de la plataforma y de sus apps."""

@@ -12,6 +12,7 @@ Códigos de la plataforma asado por aplicación:
 import datetime
 from typing import Dict, List, Optional
 
+from backend import clock
 from backend.platform.apps import APPS
 
 
@@ -99,7 +100,7 @@ class AccessCodesMixin:
             code_id, app, active, expires_at, max_uses, uses = row
             if not active:
                 raise RedeemError("Este código ya no está activo.")
-            if expires_at is not None and expires_at <= datetime.datetime.now():
+            if expires_at is not None and expires_at <= clock.now():
                 raise RedeemError("Este código venció.")
             cur.execute("SELECT enabled FROM user_apps WHERE user_id = %s AND app = %s", (user_id, app))
             current = cur.fetchone()

@@ -94,6 +94,10 @@ Para deshacer la última migración en desarrollo:
   transforman datos: restaurar un respaldo en una base de prueba y aplicar.
 - **`migrate:down` debe dejar la base como estaba.** Si no se puede revertir
   sin perder datos, que falle con un mensaje claro (como la inicial).
+- **Las fechas son `TIMESTAMPTZ`** (con zona horaria), nunca `TIMESTAMP`.
+  La API conecta con la zona de la plataforma (`TIMEZONE`), así que lo que
+  devuelve la base ya está en esa zona; en Python se compara con
+  `backend.clock.now()`, no con `datetime.now()`.
 - Los usuarios iniciales (admin, demo) no son migraciones: los crea la API
   porque necesitan el hash de contraseñas.
 
@@ -101,9 +105,8 @@ Para deshacer la última migración en desarrollo:
 
 `20261121000000_esquema_inicial_v0_1.sql` es el punto de partida. A diferencia
 de las siguientes es **idempotente**: en una base nueva crea todo y en una base
-creada por versiones anteriores del IDE (cuando el esquema lo armaba
+creada antes de usar dbmate (cuando el esquema lo armaba
 `api/backend/database/core.py`) solo completa lo que falta, sin tocar datos.
-Por eso las instalaciones existentes adoptan dbmate solas, al actualizar.
 
 Además elimina la tabla `schema_migrations` que usaba el código anterior y
 copia a `execution_logs` las ejecuciones de `guest_execution_logs` que no se

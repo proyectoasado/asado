@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Servidor IDE Online C23 (punto de entrada).
+Servidor de asado (punto de entrada).
 
 - Autenticación con sesiones, roles y bloqueo por intentos fallidos.
 - Árbol de archivos persistido en PostgreSQL.
@@ -63,7 +63,7 @@ def make_app(db: Database = None) -> tornado.web.Application:
     # uno efímero: la app funciona, pero todas las sesiones se invalidan al
     # reiniciar (por eso en producción es obligatorio definirlo).
     if not cookie_secret:
-        print("[IDE C23] ⚠ COOKIE_SECRET no está definido: se genera uno aleatorio "
+        print("[asado] ⚠ COOKIE_SECRET no está definido: se genera uno aleatorio "
               "(las sesiones no sobreviven a un reinicio).")
         cookie_secret = secrets.token_hex(32)
 
@@ -198,16 +198,16 @@ def start_server():
 
     # Resumen de configuración efectiva (sin secretos): sirve para diagnosticar
     # rápido un despliegue con sandbox, Turnstile o sesiones mal configurados.
-    print(f"[IDE C23] Versión: {__version__}")
-    print(f"[IDE C23] Compilador: {GCC_BIN}")
-    print(f"[IDE C23] Librería pre-enlazada: {config.LIB_DIR}")
-    print(f"[IDE C23] Máximo de archivos abiertos por usuario: {config.MAX_OPEN_FILES}")
-    print(f"[IDE C23] Sandbox por UID: {'activo' if SANDBOX_ACTIVE else 'inactivo'}")
-    print(f"[IDE C23] Captcha: {config.CAPTCHA_PROVIDER}")
-    print(f"[IDE C23] Registro público: {'habilitado (requiere código)' if config.ALLOW_REGISTRATION else 'deshabilitado'}")
-    print(f"[IDE C23] Sesión: máx. {config.SESSION_MAX_AGE_HOURS} h, inactividad {config.SESSION_IDLE_MINUTES} min")
-    print(f"[IDE C23] Sesiones: {sessions.backend_name}")
-    print(f"[IDE C23] Frontend: {config.STATIC_DIR if config.STATIC_DIR.is_dir() else 'servido por Nginx'}")
+    print(f"[asado] Versión: {__version__}")
+    print(f"[asado] Compilador: {GCC_BIN}")
+    print(f"[asado] Librería pre-enlazada: {config.LIB_DIR}")
+    print(f"[asado] Máximo de archivos abiertos por usuario: {config.MAX_OPEN_FILES}")
+    print(f"[asado] Sandbox por UID: {'activo' if SANDBOX_ACTIVE else 'inactivo'}")
+    print(f"[asado] Captcha: {config.CAPTCHA_PROVIDER}")
+    print(f"[asado] Registro público: {'habilitado (requiere código)' if config.ALLOW_REGISTRATION else 'deshabilitado'}")
+    print(f"[asado] Sesión: máx. {config.SESSION_MAX_AGE_HOURS} h, inactividad {config.SESSION_IDLE_MINUTES} min")
+    print(f"[asado] Sesiones: {sessions.backend_name}")
+    print(f"[asado] Frontend: {config.STATIC_DIR if config.STATIC_DIR.is_dir() else 'servido por Nginx'}")
     if sessions.backend_name == "redis":
         # Si REDIS_URL está definido pero Redis no responde, es preferible
         # abortar: arrancar sin sesiones daría un servicio inutilizable.
@@ -237,10 +237,10 @@ def start_server():
     tornado.ioloop.IOLoop.current().asyncio_loop.set_default_executor(
         concurrent.futures.ThreadPoolExecutor(max_workers=config.API_THREADS, thread_name_prefix="api")
     )
-    print(f"[IDE C23] Capacidad: {config.MAX_CONCURRENT_RUNS} programas vivos, "
+    print(f"[asado] Capacidad: {config.MAX_CONCURRENT_RUNS} programas vivos, "
           f"{capacity.compile_limit()} compilaciones simultáneas, pool de base {config.DB_POOL_MAX}, "
           f"{config.API_THREADS} hilos")
-    print(f"[IDE C23] Filtro de red del sandbox: "
+    print(f"[asado] Filtro de red del sandbox: "
           f"{'activo' if NETWORK_FILTER_ON else 'INACTIVO'}")
 
     # Limpieza periódica de sesiones vencidas.
@@ -254,10 +254,10 @@ def start_server():
     tornado.ioloop.PeriodicCallback(lambda: purge_expired_guests(db), 10 * 60 * 1000).start()
     tornado.ioloop.PeriodicCallback(lambda: purge_old_logs(db), 24 * 3600 * 1000).start()
     tornado.ioloop.IOLoop.current().add_callback(purge_old_logs, db)
-    print(f"[IDE C23] Bitácoras: se conservan {config.LOG_RETENTION_DAYS} días")
+    print(f"[asado] Bitácoras: se conservan {config.LOG_RETENTION_DAYS} días")
 
     print("============================================================")
-    print(f"  API del IDE Online C23 escuchando en el puerto {port}")
+    print(f"  API de asado escuchando en el puerto {port}")
     print("============================================================")
     tornado.ioloop.IOLoop.current().start()
 

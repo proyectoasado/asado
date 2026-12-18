@@ -3,7 +3,8 @@ Gestión de códigos de acceso de invitados, vinculación a dispositivos y telem
 """
 
 from typing import Dict, List, Optional
-import datetime
+
+from backend import clock
 
 
 class GuestMixin:
@@ -36,7 +37,7 @@ class GuestMixin:
         """Un código desactivado o vencido tampoco sirve para volver a entrar."""
         if not claim["active"]:
             raise ValueError("Este código de invitado está desactivado.")
-        if claim["expires_at"] and claim["expires_at"] < datetime.datetime.now():
+        if claim["expires_at"] and claim["expires_at"] < clock.now():
             raise ValueError("Este código de invitado ha vencido.")
 
     def relink_guest_claim(self, claim_id: int, user_id: int) -> None:
@@ -98,7 +99,7 @@ class GuestMixin:
             if not active:
                 raise ValueError("Este código de invitado está desactivado.")
 
-            if expires_at and expires_at < datetime.datetime.now():
+            if expires_at and expires_at < clock.now():
                 raise ValueError("Este código de invitado ha vencido.")
 
             if used_count >= max_uses:

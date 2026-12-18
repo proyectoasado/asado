@@ -25,6 +25,7 @@ import websockets
 import socket
 import re
 import datetime
+import zoneinfo
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
@@ -66,8 +67,10 @@ if SPAWN_SERVER:
     os.environ["AUTH_LOCKOUT_MINUTES"] = "15"
     os.environ["PASSWORD_MIN_LENGTH"] = "8"
     os.environ["ALLOW_REGISTRATION"] = "true"
-    # Repositorio privado: sin enlace al código fuente (valor por defecto).
+    # Sin enlace al código fuente (valor por defecto).
     os.environ["SOURCE_CODE_URL"] = ""
+    os.environ["REGISTRATION_CONTACT_EMAIL"] = "codigos@ejemplo.edu"
+    os.environ["TIMEZONE"] = "America/Argentina/Buenos_Aires"
     os.environ["SANDBOX_ENABLED"] = "true"
     # Pampero SQL real (lo levanta scripts/pruebas.sh): prueba 24. Cupo de
     # invitado chico para probarlo entero.
@@ -1167,6 +1170,14 @@ int main(void) {
     assert {"alumno1", "alumno_test"}.issubset(students_by_name)
     print("   [OK] El docente ve el listado de estudiantes de su curso.")
     assert students_by_name["alumno1"]["last_login"], "Falta el último ingreso de alumno1."
+    # Fechas en la zona de la plataforma (TIMEZONE, por defecto Buenos Aires):
+    # con su desplazamiento, y la hora es la de esa zona, no la UTC.
+    assert http_json("GET", "/api/config")["timezone"] == "America/Argentina/Buenos_Aires"
+    last_login = datetime.datetime.fromisoformat(students_by_name["alumno1"]["last_login"])
+    assert last_login.utcoffset() == datetime.timedelta(hours=-3), last_login
+    ahora_local = datetime.datetime.now(zoneinfo.ZoneInfo("America/Argentina/Buenos_Aires"))
+    assert abs((ahora_local - last_login).total_seconds()) < 600, (ahora_local, last_login)
+    print("   [OK] Fechas con la zona horaria de la plataforma.")
     assert students_by_name["alumno_test"]["last_login"] is None
     print("   [OK] El docente ve el último ingreso de cada estudiante (None si nunca ingresó).")
 
@@ -1758,6 +1769,8 @@ int main(void) {
     assert http_json("GET", "/api/config")["mail_enabled"] is False
     # Sin SOURCE_CODE_URL la interfaz no muestra el enlace "Código fuente".
     assert http_json("GET", "/api/config")["source_code_url"] == ""
+    # Email para pedir códigos de registro (sección del inicio).
+    assert http_json("GET", "/api/config")["registration_contact_email"] == "codigos@ejemplo.edu"
     expect_error("POST", "/api/auth/forgot-password", {"identifier": "alumno_bit"}, code=404)
     ticket_body = {"category": "bloqueo", "name": "Ana", "email": "ana@test.com",
                    "subject": "No puedo entrar", "message": "Me dice que estoy bloqueada.",

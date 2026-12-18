@@ -10,6 +10,8 @@ sobrescribir cualquier valor.
 """
 
 import os
+import re
+import zoneinfo
 import secrets
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -382,13 +384,32 @@ SMTP_PASSWORD = env_str("SMTP_PASSWORD")
 SMTP_SECURITY = env_str("SMTP_SECURITY", "starttls").lower()
 SMTP_TIMEOUT_SECONDS = env_int("SMTP_TIMEOUT_SECONDS", 15, minimum=1)
 MAIL_FROM = env_str("MAIL_FROM")
-MAIL_FROM_NAME = env_str("MAIL_FROM_NAME", "IDE Online C23 · asado")
+MAIL_FROM_NAME = env_str("MAIL_FROM_NAME", "asado")
+
+# Zona horaria de la plataforma: las fechas se guardan con zona (timestamptz)
+# y se muestran, se filtran por día y vencen (los códigos "hasta el día X")
+# en esta zona. Nombre IANA; inválido, se usa el valor por defecto.
+DEFAULT_TIMEZONE = "America/Argentina/Buenos_Aires"
+TIMEZONE = env_str("TIMEZONE", DEFAULT_TIMEZONE) or DEFAULT_TIMEZONE
+try:
+    TZINFO = zoneinfo.ZoneInfo(TIMEZONE)
+except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+    print(f"[config] TIMEZONE={TIMEZONE!r} inválida; se usa {DEFAULT_TIMEZONE}.")
+    TIMEZONE = DEFAULT_TIMEZONE
+    TZINFO = zoneinfo.ZoneInfo(TIMEZONE)
 
 # Código fuente de la versión que corre en este servidor. La AGPL exige
 # ofrecerlo a quienes usan el servicio por la red: si modificás asado,
-# apuntalo a tu repositorio. Vacía (por defecto, mientras el repositorio no
-# sea público), la interfaz no muestra el enlace "Código fuente".
+# apuntalo a tu repositorio. Vacía, la interfaz no muestra el enlace
+# "Código fuente".
 SOURCE_CODE_URL = env_str("SOURCE_CODE_URL")
+# Email al que se piden los códigos de registro: el inicio sin sesión muestra
+# la sección "Solicitá un código de registro". Vacío (o inválido), no se
+# muestra.
+REGISTRATION_CONTACT_EMAIL = env_str("REGISTRATION_CONTACT_EMAIL")
+if REGISTRATION_CONTACT_EMAIL and not re.fullmatch(r"[^@\s<>\"']+@[^@\s<>\"']+\.[^@\s<>\"']+",
+                                                    REGISTRATION_CONTACT_EMAIL):
+    REGISTRATION_CONTACT_EMAIL = ""
 # Si está definido, recibe un aviso por cada ticket de soporte nuevo.
 SUPPORT_NOTIFY_EMAIL = env_str("SUPPORT_NOTIFY_EMAIL")
 PUBLIC_BASE_URL = env_str("PUBLIC_BASE_URL").rstrip("/")

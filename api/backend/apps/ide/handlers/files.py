@@ -2,12 +2,11 @@
 Operaciones sobre el árbol de archivos del usuario y descargas ZIP.
 """
 
-import datetime
 import io
 import os
 import zipfile
 
-from backend import config
+from backend import clock, config
 from backend.apps.ide.handlers.base import IdeHandler
 
 
@@ -249,7 +248,7 @@ class DownloadHandler(FilesBaseHandler):
         if target_path is None:
             return
 
-        timestamp = datetime.datetime.now().strftime("%Y_%m_%d_%H%M")
+        timestamp = clock.now().strftime("%Y_%m_%d_%H%M")
         files = self.db.list_files(user["id"])
 
         # Caso 1: Descargar TODO el contenido del usuario en un ZIP

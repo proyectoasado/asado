@@ -24,12 +24,19 @@ Primera versión pública.
 - Cursos de la plataforma (año y período lectivo, docentes, estudiantes, carga por CSV, códigos de
   curso, archivo en solo lectura). Los docentes restablecen la contraseña de sus estudiantes, con
   auditoría.
+- Tema claro por defecto; el oscuro se elige desde el menú de usuario.
 - Soporte con formulario público, "Mis consultas" y respuestas por mail (opcional).
+- Configuración por variables de entorno con valores seguros por defecto; entre ellas,
+  `TIMEZONE` (zona horaria de la plataforma; las fechas se guardan como `timestamptz`),
+  `SOURCE_CODE_URL` (enlace al código fuente, AGPL) y `REGISTRATION_CONTACT_EMAIL` (email para pedir
+  códigos de registro, que muestra el inicio).
 - Administración: cuentas, cursos, códigos, invitados, bloqueos, soporte, bitácoras de ingresos,
   acciones y ejecuciones (con retención configurable) y estado del sistema.
 - Gateway de aplicaciones con backend propio (`docs/GATEWAY_APPS.md`): identidad firmada, cupo de
   invitados, registro de actividad declarado por la app y paneles de administración por app con
   administradores de la app y alcance para docentes.
+- Código de conducta (Contributor Covenant 2.1 en español) y política de seguridad (`SECURITY.md`) con reporte privado de GitHub o por email, y
+  `/.well-known/security.txt` (RFC 9116) en el frontend.
 - Instalación y mantenimiento con Docker (`./start_docker.sh`, `./gestionar.sh`) y suite de pruebas
   (`./scripts/pruebas.sh`).
 
