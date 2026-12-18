@@ -1,7 +1,7 @@
 {
-  "name": "IDE Online C23 · asado",
-  "short_name": "IDE C23",
-  "description": "Escribí, compilá y ejecutá programas en C23 desde el navegador. Una herramienta de asado.",
+  "name": "asado",
+  "short_name": "asado",
+  "description": "Plataforma de software libre para aprender programación y bases de datos desde el navegador.",
   "lang": "es-AR",
   "start_url": "/",
   "display": "standalone",

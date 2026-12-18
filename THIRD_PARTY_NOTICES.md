@@ -1,6 +1,6 @@
 # Avisos de terceros
 
-asado y el IDE Online C23 (AGPL-3.0-or-later, ver `LICENSING.md`) usan los
+asado y sus aplicaciones (AGPL-3.0-or-later, ver `LICENSING.md`) usan los
 siguientes componentes libres. Todos son compatibles con la AGPL y permiten su
 uso, copia, modificación y distribución siempre que se incluyan sus avisos de
 copyright y el texto de sus licencias.

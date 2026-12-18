@@ -55,9 +55,10 @@ Versionado semántico; sistema, API, frontend y esquema comparten número.
 ## Estructura (monorepo multiapp)
 
 Una sola API y una sola SPA, por capas: `platform/` (cuentas, ingreso, administración de asado,
-soporte), `apps/<app>/` (cada app, por ahora `ide`) y `shared/` (lo común). Lo de una app no se
-mezcla con la plataforma: los handlers de una app heredan una base que verifica que la cuenta la
-tenga habilitada (ver `api/backend/apps/ide/handlers/base.py`). Cómo agregar una app: README,
+soporte), `apps/<app>/` (cada app: `ide`, `pampero-sql`, `visualizador-ae`) y `shared/` (lo
+común). Lo de una app no se mezcla con la plataforma: los handlers de una app heredan una base que
+verifica que la cuenta la tenga habilitada (ver `api/backend/apps/ide/handlers/base.py`), y las apps
+con backend propio van detrás del gateway (`docs/GATEWAY_APPS.md`). Cómo agregar una app: README,
 sección "Agregar una app".
 
 ## Licencias

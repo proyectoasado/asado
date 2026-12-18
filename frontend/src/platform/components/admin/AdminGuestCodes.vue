@@ -107,7 +107,7 @@ const formError = ref('');
 const today = new Date().toISOString().slice(0, 10);
 const form = ref({});
 
-// Solo las apps que admiten invitados (por ahora, el IDE Online C23).
+// Solo las apps que admiten invitados.
 const guestApps = computed(() => apps.value.filter(app => app.guest));
 
 function appName(id) {

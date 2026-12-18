@@ -5,7 +5,7 @@ del repositorio tiene la licencia que mejor protege su uso:
 
 | Qué | Licencia | Archivo |
 |---|---|---|
-| Plataforma asado e IDE Online C23 (API, frontend, scripts, configuración) | **GNU AGPL-3.0-or-later** | [`LICENSE`](LICENSE) |
+| Plataforma asado y sus aplicaciones (API, frontend, scripts, configuración), salvo lo indicado abajo | **GNU AGPL-3.0-or-later** | [`LICENSE`](LICENSE) |
 | Biblioteca `utilidades.h` / `utilidades.c` que se enlaza con los programas de los alumnos | **MIT** | [`api/lib/LICENSE`](api/lib/LICENSE) |
 | Plantillas de ejemplo que reciben los usuarios (`api/backend/apps/ide/database/templates.py`) | **MIT** | ídem |
 | Documentación (`docs/`, README, textos de ayuda, novedades) | **CC BY-SA 4.0** | [`docs/LICENSE-CC-BY-SA-4.0.txt`](docs/LICENSE-CC-BY-SA-4.0.txt) |

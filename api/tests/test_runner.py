@@ -66,8 +66,9 @@ if SPAWN_SERVER:
     os.environ["AUTH_LOCKOUT_MINUTES"] = "15"
     os.environ["PASSWORD_MIN_LENGTH"] = "8"
     os.environ["ALLOW_REGISTRATION"] = "true"
-    # Repositorio privado: sin enlace al código fuente (valor por defecto).
+    # Sin enlace al código fuente (valor por defecto).
     os.environ["SOURCE_CODE_URL"] = ""
+    os.environ["REGISTRATION_CONTACT_EMAIL"] = "codigos@ejemplo.edu"
     os.environ["SANDBOX_ENABLED"] = "true"
     # Pampero SQL real (lo levanta scripts/pruebas.sh): prueba 24. Cupo de
     # invitado chico para probarlo entero.
@@ -1758,6 +1759,8 @@ int main(void) {
     assert http_json("GET", "/api/config")["mail_enabled"] is False
     # Sin SOURCE_CODE_URL la interfaz no muestra el enlace "Código fuente".
     assert http_json("GET", "/api/config")["source_code_url"] == ""
+    # Email para pedir códigos de registro (sección del inicio).
+    assert http_json("GET", "/api/config")["registration_contact_email"] == "codigos@ejemplo.edu"
     expect_error("POST", "/api/auth/forgot-password", {"identifier": "alumno_bit"}, code=404)
     ticket_body = {"category": "bloqueo", "name": "Ana", "email": "ana@test.com",
                    "subject": "No puedo entrar", "message": "Me dice que estoy bloqueada.",

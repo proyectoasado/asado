@@ -1,7 +1,8 @@
 # Política de seguridad de asado
 
 asado ejecuta código que escriben estudiantes e invitados (el IDE Online C23 compila y ejecuta
-programas en C; Pampero SQL ejecuta consultas SQL). Por eso la seguridad es una prioridad y
+programas en C; Pampero SQL ejecuta consultas SQL; el Visualizador Algoritmos y Estructuras guarda
+estructuras de cada cuenta). Por eso la seguridad es una prioridad y
 agradecemos cada reporte hecho de forma responsable.
 
 ## Versiones con correcciones de seguridad
@@ -23,7 +24,8 @@ Reportala en privado desde la pestaña **Security** del repositorio, con **Repor
 
 Incluí, si podés:
 
-- qué parte afecta (plataforma, IDE Online C23, Pampero SQL, instalación con Docker...) y la versión;
+- qué parte afecta (plataforma, IDE Online C23, Pampero SQL, Visualizador Algoritmos y Estructuras, instalación
+  con Docker...) y la versión;
 - cómo reproducirlo, paso a paso, con el menor alcance posible;
 - qué podría hacer alguien que lo aproveche;
 - si tenés una idea de cómo corregirlo.

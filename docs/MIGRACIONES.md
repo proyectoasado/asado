@@ -101,9 +101,8 @@ Para deshacer la última migración en desarrollo:
 
 `20261121000000_esquema_inicial_v0_1.sql` es el punto de partida. A diferencia
 de las siguientes es **idempotente**: en una base nueva crea todo y en una base
-creada por versiones anteriores del IDE (cuando el esquema lo armaba
+creada antes de usar dbmate (cuando el esquema lo armaba
 `api/backend/database/core.py`) solo completa lo que falta, sin tocar datos.
-Por eso las instalaciones existentes adoptan dbmate solas, al actualizar.
 
 Además elimina la tabla `schema_migrations` que usaba el código anterior y
 copia a `execution_logs` las ejecuciones de `guest_execution_logs` que no se

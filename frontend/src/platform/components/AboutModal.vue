@@ -9,7 +9,8 @@
       <AsadoLogo width="260px" class="about-logo" />
       <p>
         <strong>asado</strong> (Ambiente de Software para Aprender a Desarrollar Online) es una plataforma
-        para que las instituciones educativas acompañen el aprendizaje en sus carreras de tecnología. Estudiantes y docentes tienen todo listo en el navegador, desde cualquier
+        de software libre para que las instituciones educativas acompañen el aprendizaje en sus carreras
+        de tecnología. Estudiantes y docentes tienen todo listo en el navegador, desde cualquier
         dispositivo, sin instalar ni configurar nada.
       </p>
       <p class="about-author">Autor: Maxi Castro.</p>
@@ -62,7 +63,11 @@
           Código fuente
         </a>
       </nav>
-      <p class="about-license">"asado" y su logo son marcas del proyecto.</p>
+      <p class="about-license">
+        Software libre bajo la licencia
+        <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3 o posterior</a>.
+        "asado" y su logo son marcas del proyecto.
+      </p>
     </div>
   </AppModal>
 </template>

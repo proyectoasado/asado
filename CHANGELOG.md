@@ -25,6 +25,9 @@ Primera versión pública.
   curso, archivo en solo lectura). Los docentes restablecen la contraseña de sus estudiantes, con
   auditoría.
 - Soporte con formulario público, "Mis consultas" y respuestas por mail (opcional).
+- Configuración por variables de entorno con valores seguros por defecto; entre ellas,
+  `SOURCE_CODE_URL` (enlace al código fuente, AGPL) y `REGISTRATION_CONTACT_EMAIL` (email para pedir
+  códigos de registro, que muestra el inicio).
 - Administración: cuentas, cursos, códigos, invitados, bloqueos, soporte, bitácoras de ingresos,
   acciones y ejecuciones (con retención configurable) y estado del sistema.
 - Gateway de aplicaciones con backend propio (`docs/GATEWAY_APPS.md`): identidad firmada, cupo de
