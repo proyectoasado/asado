@@ -6,7 +6,13 @@ const dotenv = require('dotenv');
 dotenv.config();
 const fs = require('fs/promises');
 const path = require('path');
-const sqlServer = require('mssql');
+// asado: el driver de SQL Server no se instala (asado integra solo motores
+// libres); se carga recién si alguien configura una base de SQL Server.
+let sqlServer = null;
+function loadSqlServer() {
+  if (!sqlServer) sqlServer = require('mssql');
+  return sqlServer;
+}
 const mysql = require('mysql2/promise');
 const { Pool } = require('pg');
 const {
@@ -324,7 +330,7 @@ async function getSqlServerPool(connection) {
       }
     };
 
-    const pool = new sqlServer.ConnectionPool(config);
+    const pool = new (loadSqlServer()).ConnectionPool(config);
     const poolPromise = pool.connect().catch((error) => {
       sqlServerPoolPromises.delete(poolKey);
       throw error;
@@ -939,3 +945,6 @@ if (require.main === module) {
 
 // Funciones puras expuestas para pruebas unitarias.
 
+// asado: la app se importa desde el servidor de asado (apps/pampero-sql/asado),
+// que la monta detrás de la verificación del gateway.
+module.exports = { app, closePools };
