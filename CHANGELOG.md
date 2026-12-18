@@ -7,6 +7,13 @@ de versión (archivo `VERSION`). El esquema de la base se versiona con migracion
 [`docs/MIGRACIONES.md`](docs/MIGRACIONES.md)). Para usuarios, el resumen de cada versión se publica
 en `/novedades` (`frontend/src/platform/data/releases.js`).
 
+## Sin publicar
+
+### Documentación
+
+- `CONTRIBUTING.md`: los pull requests van contra `dev`; cómo es la revisión (aprobación,
+  conversaciones resueltas, merge sin squash ni rebase).
+
 ## 0.1.0 — 2026-12-18
 
 Primera versión pública.
