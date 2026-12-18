@@ -8,6 +8,7 @@ También, el estado y la versión de los backends de las apps del gateway.
 """
 
 import asyncio
+import datetime
 import json
 import time
 
@@ -100,7 +101,10 @@ class AdminSystemHandler(AdminBaseHandler):
             "app_backends": app_backends,
             "uptime_seconds": int(time.time() - capacity.STARTED_AT),
             "metrics": metrics,
-            "overloads": {**capacity.OVERLOADS, "last_at": last},
+            "overloads": {**capacity.OVERLOADS, "last_at": last,
+                          # La misma fecha, en la zona de la plataforma.
+                          "last_at_local": str(datetime.datetime.fromtimestamp(last, config.TZINFO))
+                          if last else None},
             "sandbox": {
                 "uid_isolation": SANDBOX_ACTIVE,
                 "network_filter": NETWORK_FILTER_ON,

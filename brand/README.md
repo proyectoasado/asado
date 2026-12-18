@@ -1,8 +1,8 @@
 # Marca asado
 
-**asado** — Ambiente de Software para Aprender a Desarrollar Online. El IDE Online C23 es una
-herramienta de asado: conserva su nombre y toma la marca con discreción (ícono en la barra
-superior, línea de color bajo la barra, nota en el ingreso y "Acerca de").
+**asado** — Ambiente de Software para Aprender a Desarrollar Online. Cada aplicación de asado (IDE
+Online C23, Pampero SQL, Visualizador Algoritmos y Estructuras) conserva su nombre y toma la marca
+con discreción (ícono en la barra superior, línea de color bajo la barra y "Acerca de").
 
 ## Originales
 

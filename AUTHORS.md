@@ -1,6 +1,6 @@
 # Autoría de asado
 
-asado y el IDE Online C23 son el trabajo de las siguientes personas. El historial de git conserva
+asado y sus aplicaciones son el trabajo de las siguientes personas. El historial de git conserva
 la autoría de cada contribución; esta lista la reconoce de forma explícita.
 
 ## Mantenimiento y titularidad

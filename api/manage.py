@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Herramienta de administración del IDE Online C23.
+Herramienta de administración de asado.
 
 Se usa desde ./gestionar.sh y ./start_docker.sh (dentro del contenedor de la
 API) o directamente en desarrollo:
@@ -258,7 +258,7 @@ def cmd_purgar_bitacoras(db, args) -> int:
 def main() -> int:
     # Un subcomando obligatorio; cada uno recibe su parser con opciones
     # propias. La ayuda está en español para el equipo de la cátedra.
-    parser = argparse.ArgumentParser(description="Administración del IDE Online C23")
+    parser = argparse.ArgumentParser(description="Administración de asado")
     sub = parser.add_subparsers(dest="comando", required=True)
 
     sub.add_parser("hay-admin", help="Sale con código 0 si existe al menos un administrador")

@@ -6,6 +6,7 @@ errores o ideas.
 
 ## Antes de empezar
 
+- Quienes participan en el proyecto siguen el [código de conducta](CODE_OF_CONDUCT.md).
 - Leé [`AGENTS.md`](AGENTS.md): flujo de ramas, versiones y reglas de trabajo.
 - El proyecto está en **español rioplatense** (código comentado, interfaz, documentación y
   commits).

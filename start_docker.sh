@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  IDE Online C23 - Fundamentos de Programación
+#  asado - Instalación e inicio con Docker
 #  Instala / inicia la plataforma con Docker Compose.
 #
 #  Uso:
@@ -59,7 +59,7 @@ completar_env
 preparar_directorios
 
 echo "============================================================"
-echo "  Iniciando IDE Online C23 (frontend, API, PostgreSQL, Redis)"
+echo "  Iniciando asado (frontend, API, PostgreSQL, Redis y apps)"
 echo "============================================================"
 
 # Si la base ya tiene datos, se respalda antes de reconstruir: la API aplica
@@ -81,7 +81,7 @@ asegurar_admin
 PUERTO="$(valor_env APP_PORT)"
 echo ""
 echo "============================================================"
-echo "  ¡IDE Online C23 iniciado con éxito!"
+echo "  ¡asado iniciado con éxito!"
 echo ""
 echo "  👉 Acceso: http://localhost:${PUERTO:-8080}"
 echo ""

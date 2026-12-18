@@ -9,7 +9,7 @@
           <AsadoLogo width="340px" class="home-logo" />
           <h1>Todo listo para practicar programación, desde el navegador</h1>
           <p>
-            asado es una plataforma para que las instituciones educativas acompañen
+            asado es una plataforma de software libre para que las instituciones educativas acompañen
             el aprendizaje en sus carreras de tecnología, y en particular de ciencias de la computación.
           </p>
           <p>
@@ -44,14 +44,14 @@
           </div>
         </section>
 
-        <section class="home-request" aria-labelledby="request-title">
+        <section v-if="contactEmail" class="home-request" aria-labelledby="request-title">
           <h2 id="request-title">Solicitá gratis un código de registro para uso gratuito e ilimitado</h2>
           <div class="request-card">
             <p>
               Para crear una cuenta y usar todas las aplicaciones sin límites, pedí tu código de registro
-              por mail a <a href="mailto:asado.site@gmail.com">asado.site@gmail.com</a>.
+              por mail a <a :href="`mailto:${contactEmail}`">{{ contactEmail }}</a>.
             </p>
-            <a class="btn btn-primary btn-sm" href="mailto:asado.site@gmail.com?subject=Solicitud%20de%20c%C3%B3digo%20de%20registro">
+            <a class="btn btn-primary btn-sm" :href="`mailto:${contactEmail}?subject=Solicitud%20de%20c%C3%B3digo%20de%20registro`">
               ✉️ Solicitar un código
             </a>
           </div>
@@ -190,6 +190,8 @@ const router = useRouter();
 const showLogin = ref(false);
 const showRegister = ref(false);
 const showGuest = ref(false);
+// Email para pedir códigos de registro (REGISTRATION_CONTACT_EMAIL).
+const contactEmail = computed(() => authStore.config.registration_contact_email || '');
 const guestApp = ref({ id: 'ide', name: 'IDE Online C23', path: '/ide-c23' });
 
 function openGuest(app) {

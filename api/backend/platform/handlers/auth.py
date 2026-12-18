@@ -586,6 +586,10 @@ class ConfigHandler(BaseHandler):
             "version": __version__,
             # AGPL: enlace al código fuente de esta instalación.
             "source_code_url": config.SOURCE_CODE_URL,
+            # Vacío: el inicio no muestra cómo pedir un código de registro.
+            "registration_contact_email": config.REGISTRATION_CONTACT_EMAIL,
+            # Zona horaria en que la API devuelve y filtra las fechas.
+            "timezone": config.TIMEZONE,
         })
 
 

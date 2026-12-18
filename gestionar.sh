@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  IDE Online C23 - Tareas de administración del servidor
+#  asado - Tareas de administración del servidor
 #  Uso: ./gestionar.sh <comando> [argumentos]   (./gestionar.sh ayuda)
 # =====================================================================
 # Modo estricto: -e aborta ante cualquier fallo, -u trata una variable sin

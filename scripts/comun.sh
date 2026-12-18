@@ -16,9 +16,9 @@ cd "$ROOT_DIR"
 
 # Helpers de salida: info va a stdout; aviso y error, a stderr. error además
 # termina el script para que los flujos destructivos no sigan tras un fallo.
-info()  { echo "[IDE C23] $*"; }
-aviso() { echo "[IDE C23] ⚠ $*" >&2; }
-error() { echo "[IDE C23] ✖ $*" >&2; exit 1; }
+info()  { echo "[asado] $*"; }
+aviso() { echo "[asado] ⚠ $*" >&2; }
+error() { echo "[asado] ✖ $*" >&2; exit 1; }
 
 # Detección de Compose: prioriza el plugin integrado en Docker y cae al binario
 # histórico docker-compose. Falla temprano si no hay ninguno.

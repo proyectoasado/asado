@@ -1,7 +1,7 @@
-# IDE Online C23 — Arquitectura técnica y seguridad
+# asado — Arquitectura técnica y seguridad
 
 Documento de referencia para desarrolladores, administradores y auditorías.
-Explica cómo está construida la plataforma, qué bibliotecas usa y, sobre todo,
+Explica cómo están construidas la plataforma y sus aplicaciones, qué bibliotecas usa y, sobre todo,
 **cómo valida los datos y qué controles de seguridad aplica** en cada capa.
 
 > Este documento describe el comportamiento del código tal como está en el
@@ -106,7 +106,8 @@ hashear y para consultar la base.
 - El modelo asíncrono encaja con terminales largas y muchas aulas conectadas.
 - Es una dependencia pequeña y estable, disponible como paquete del sistema
   (`python3-tornado`), sin necesidad de `pip` en producción.
-- La API puede hablar con PostgreSQL (`psycopg2`) y verificar Turnstile
+- La API puede hablar con PostgreSQL (`psycopg2`), reenviar peticiones a los
+  backends de las apps y, si se elige Turnstile, verificarlo
   (`AsyncHTTPClient`) sin bloquear el bucle.
 
 ---
@@ -259,17 +260,20 @@ administración) vive en `platform/`; cada app, en `apps/<app>/` (por ahora
 ### 3.2. Plataforma multiapp
 
 - **Catálogo** (`backend/platform/apps.py`): cada app tiene id, nombre, ruta,
-  ruta de su administración, si es una función de la plataforma (Soporte) y si
-  admite invitados.
+  ruta de su administración, si es una función de la plataforma (Soporte), si
+  admite invitados y, para las apps con backend propio, su servicio, su cupo
+  de invitados, las rutas cuya actividad se registra y si tiene
+  administradores propios (`app_admins`).
 - **Habilitación** (`user_apps`): al crear una cuenta (registro, alta del
   admin, CSV) se habilitan, en la misma transacción, las funciones de la
   plataforma (Soporte) y las apps que eligió el administrador en el alta;
   **ninguna app nace habilitada**: se
   habilita después con un código de acceso o desde la administración. Los
-  administradores acceden a todas; los invitados, solo a las que admiten
-  invitados (el IDE), sin cuenta de la plataforma.
-- **Control**: `IdeHandler.prepare()` responde 403 `app_disabled` y el
-  WebSocket cierra con 4403 si la cuenta no tiene el IDE habilitado.
+  administradores acceden a todas; los invitados, solo a la app de su código
+  (entre las que admiten invitados), sin cuenta de la plataforma.
+- **Control**: en el IDE Online C23, `IdeHandler.prepare()` responde 403
+  `app_disabled` y el WebSocket cierra con 4403 si la cuenta no tiene la app
+  habilitada; en las apps con backend propio lo controla el gateway.
 - **Ajustes** (`platform_settings`): por ahora `registration_requires_code`,
   editable desde `/admin` → Registro y códigos.
 - **Gateway de apps** (`platform/gateway.py`, `platform/handlers/gateway.py`):
@@ -286,9 +290,9 @@ administración) vive en `platform/`; cada app, en `apps/<app>/` (por ahora
   sus códigos no funcionan. Página `/cursos` ("Mis cursos") y sección Cursos
   de `/admin`.
 - **Frontend**: `/` es la plataforma (presentación e ingreso, o lanzador con
-  las apps habilitadas y, para admins, las dos administraciones). El selector
-  de apps (`AppSwitcher`) está en la barra de la plataforma, del IDE y de los
-  paneles.
+  las apps habilitadas y los paneles de administración que correspondan a la
+  cuenta). El selector de apps (`AppSwitcher`) está en la barra de la
+  plataforma, de cada app y de los paneles.
 
 ---
 
@@ -542,9 +546,13 @@ visual del navegador; la validación real es la anterior.
 - Se aplica el bloqueo **antes** de calcular el hash (ahorra CPU).
 - La respuesta `429` incluye `Retry-After` y los segundos restantes.
 
-#### Cloudflare Turnstile
+#### Captcha
 
-- Se activa solo si existen `CLOUDFLARE_TURNSTILE_SITE_KEY` y
+- Por defecto, **ALTCHA** (`backend/captcha.py`): prueba de trabajo que
+  genera y verifica la propia API, sin servicios de terceros
+  (`CAPTCHA_PROVIDER=altcha`).
+- **Cloudflare Turnstile** es opcional (`CAPTCHA_PROVIDER=turnstile`). Se activa
+  solo si existen `CLOUDFLARE_TURNSTILE_SITE_KEY` y
   `CLOUDFLARE_TURNSTILE_SECRET_KEY`.
 - El frontend recibe la site key en `GET /api/config`.
 - El backend valida el token contra
@@ -984,9 +992,12 @@ variables del entorno tienen prioridad sobre el archivo.
 | `ALLOWED_ORIGINS` | vacío | Orígenes extra permitidos para WebSocket |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | vacío / `587` | Servidor SMTP para las notificaciones |
 | `SMTP_SECURITY` | `starttls` | `starttls`, `ssl` o `none` |
-| `MAIL_FROM` / `MAIL_FROM_NAME` | vacío / `IDE Online C23` | Remitente de los mails |
-| `PUBLIC_BASE_URL` | vacío | URL pública del IDE para los enlaces de los mails |
+| `MAIL_FROM` / `MAIL_FROM_NAME` | vacío / `asado` | Remitente de los mails |
+| `PUBLIC_BASE_URL` | vacío | URL pública de asado para los enlaces de los mails |
 | `SUPPORT_NOTIFY_EMAIL` | vacío | Recibe un aviso por cada ticket nuevo |
+| `SOURCE_CODE_URL` | vacío | Enlace "Código fuente" del inicio y de "Acerca de" (AGPL) |
+| `TIMEZONE` | `America/Argentina/Buenos_Aires` | Zona horaria de la plataforma (fechas, filtros por día, vencimientos) |
+| `REGISTRATION_CONTACT_EMAIL` | vacío | Email para pedir códigos de registro, en el inicio sin sesión |
 | `EMAIL_VERIFY_HOURS` / `PASSWORD_RESET_MINUTES` | `24` / `60` | Vigencia de los enlaces |
 | `SUPPORT_MAX_TICKETS_PER_HOUR` | `5` | Tickets por IP por hora |
 

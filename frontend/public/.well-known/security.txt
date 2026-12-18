@@ -1,0 +1,7 @@
+# Reporte de vulnerabilidades de asado (RFC 9116).
+# Si instalás asado en tu servidor y lo modificás, cambiá estos contactos por los tuyos.
+Contact: https://github.com/proyectoasado/asado/security/advisories/new
+Contact: mailto:asado.site+seguridad@gmail.com
+Expires: 2027-12-18T00:00:00.000Z
+Preferred-Languages: es, en
+Policy: https://github.com/proyectoasado/asado/blob/main/SECURITY.md

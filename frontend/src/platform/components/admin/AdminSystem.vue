@@ -65,7 +65,7 @@
             <dt>Cola de compilación vencida</dt><dd>{{ data.overloads.compile_queue }}</dd>
             <dt>Sin conexiones a la base</dt><dd>{{ data.overloads.db_pool }}</dd>
             <dt>Demasiadas pestañas</dt><dd>{{ data.overloads.websockets }}</dd>
-            <dt>Último</dt><dd>{{ data.overloads.last_at ? formatDate(new Date(data.overloads.last_at * 1000).toISOString()) : 'Ninguno' }}</dd>
+            <dt>Último</dt><dd>{{ data.overloads.last_at_local ? formatDate(data.overloads.last_at_local) : 'Ninguno' }}</dd>
           </dl>
         </div>
 

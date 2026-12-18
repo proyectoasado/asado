@@ -55,7 +55,8 @@ function write(key, value) {
 }
 
 export const usePreferencesStore = defineStore('preferences', () => {
-  const theme = ref(readString(KEYS.theme, 'dark') === 'light' ? 'light' : 'dark');
+  // Tema claro por defecto; el oscuro se elige desde el menú de usuario.
+  const theme = ref(readString(KEYS.theme, 'light') === 'dark' ? 'dark' : 'light');
   // 'right' | 'bottom'. En localStorage se guarda como vertical/horizontal
   // para mantener compatibilidad con el frontend anterior.
   const terminalLayout = ref(readString(KEYS.layout, 'vertical') === 'horizontal' ? 'bottom' : 'right');

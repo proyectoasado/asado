@@ -78,7 +78,7 @@ def send(to: str, subject: str, body: str, reply_to: str = "") -> bool:
 
 _FOOTER = (
     "\n\n--\n"
-    "IDE Online C23 · asado (Ambiente de Software para Aprender a Desarrollar Online)\n"
+    "asado (Ambiente de Software para Aprender a Desarrollar Online)\n"
     "Este mensaje se envió automáticamente; si no esperabas recibirlo, podés ignorarlo.\n"
 )
 
@@ -90,9 +90,9 @@ def send_verification(user: dict, token: str) -> bool:
     link = public_url(f"verificar?token={token}")
     return send(
         user["email"],
-        "Confirmá tu email — IDE Online C23",
+        "Confirmá tu email — asado",
         f"Hola {user['username']}:\n\n"
-        "Para activar tu cuenta del IDE Online C23 confirmá tu email con este enlace:\n\n"
+        "Para activar tu cuenta de asado confirmá tu email con este enlace:\n\n"
         f"{link}\n\n"
         f"El enlace vence en {config.EMAIL_VERIFY_HOURS} horas. Si vence, podés pedir otro "
         "desde la pantalla de inicio de sesión.",
@@ -103,7 +103,7 @@ def send_password_reset(user: dict, token: str) -> bool:
     link = public_url(f"restablecer?token={token}")
     return send(
         user["email"],
-        "Restablecer tu contraseña — IDE Online C23",
+        "Restablecer tu contraseña — asado",
         f"Hola {user['username']}:\n\n"
         "Recibimos un pedido para restablecer la contraseña de tu cuenta. Para elegir una "
         "nueva, entrá a este enlace:\n\n"
@@ -116,7 +116,7 @@ def send_password_reset(user: dict, token: str) -> bool:
 def send_ticket_received(ticket: dict) -> bool:
     return send(
         ticket["email"],
-        f"Recibimos tu consulta #{ticket['id']} — IDE Online C23",
+        f"Recibimos tu consulta #{ticket['id']} — asado",
         f"Hola {ticket['name']}:\n\n"
         f"Recibimos tu consulta \"{ticket['subject']}\" (ticket #{ticket['id']}). "
         "Te vamos a responder a este email.\n\n"
@@ -145,7 +145,7 @@ def send_ticket_notice(ticket: dict) -> bool:
 def send_ticket_reply(ticket: dict, message: str) -> bool:
     return send(
         ticket["email"],
-        f"Re: {ticket['subject']} (ticket #{ticket['id']}) — IDE Online C23",
+        f"Re: {ticket['subject']} (ticket #{ticket['id']}) — asado",
         f"Hola {ticket['name']}:\n\n"
         f"{message}\n\n"
         "Tu consulta original:\n"
