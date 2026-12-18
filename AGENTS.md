@@ -50,6 +50,8 @@ Versionado semántico; sistema, API, frontend y esquema comparten número.
 4. Cambios de la base: siempre como migración de dbmate (`docs/MIGRACIONES.md`); nunca editar
    una migración ya publicada.
 5. `./scripts/pruebas.sh` al 100 % y build del frontend sin errores.
+   Si `Expires` de `frontend/public/.well-known/security.txt` vence en menos de tres meses,
+   renovarlo (hasta un año).
 6. Fusionar en `dev` y en `main`, y etiquetar: `git tag -a vX.Y.Z -m "Versión X.Y.Z"`.
 
 ## Estructura (monorepo multiapp)

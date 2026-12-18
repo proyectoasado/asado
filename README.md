@@ -150,6 +150,8 @@ Laboratorio de consultas SQL basado en **Pampero SQL Runner**, de Jorge Insfran 
 
 ## 🔒 Seguridad
 
+Para reportar una vulnerabilidad, ver [`SECURITY.md`](SECURITY.md): reporte privado de GitHub o por email, nunca en un issue público.
+
 * **Acceso solo con sesión:** el frontend no carga Monaco, la terminal ni el WebSocket sin una sesión válida, y el backend rechaza toda operación sin sesión (`401`). El WebSocket `/ws` cierra la conexión con el código **`4401`** si el token falta, es inválido o la sesión se cierra mientras está abierto.
 * **Sin red para los programas (filtro seccomp):** GCC y cada programa cargan un filtro del kernel que impide abrir conexiones de red, así que ningún programa de estudiante o invitado llega a internet, PostgreSQL, Redis ni a la API. No requiere permisos extra; si el filtro no se puede cargar, no se ejecuta nada. Los programas corren además con prioridad baja (la API siempre responde) y son lo primero que el kernel termina si falta memoria.
 * **Capacidad y sobrecarga:** hasta 150 programas vivos a la vez en el IDE, compilaciones en cola (2 por núcleo), pool de la base con espera y aviso "Sistema sobrecargado" cuando se llega a un límite. El panel `/admin` → **Estado del sistema** muestra el uso frente a cada límite. Límites del contenedor configurables en `.env` (`API_CPUS`, `API_MEMORY_LIMIT`); referencia para ~200 usuarios simultáneos: 4 vCPU y 4–8 GB.
