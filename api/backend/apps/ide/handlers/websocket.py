@@ -14,6 +14,7 @@ Medidas de aislamiento de los programas de los usuarios:
 """
 
 import asyncio
+import codecs
 import fcntl
 import json
 import os
@@ -109,6 +110,17 @@ def sandbox_ids(user_id: int) -> Optional[Tuple[int, int]]:
     # evita salir del rango configurado.
     uid = config.SANDBOX_UID_BASE + (int(user_id) % config.SANDBOX_UID_RANGE)
     return uid, uid
+
+
+def enable_utf8_input(fd: int) -> None:
+    """Activa IUTF8 en el PTY: el borrado de la edición de línea elimina el
+    carácter completo (ñ, á ocupan 2 bytes) y no deja medio carácter."""
+    try:
+        attrs = termios.tcgetattr(fd)
+        attrs[0] |= termios.IUTF8
+        termios.tcsetattr(fd, termios.TCSANOW, attrs)
+    except (termios.error, OSError):
+        pass
 
 
 def sandbox_env(work_dir: str) -> Dict[str, str]:
@@ -311,6 +323,9 @@ class CExecutionWebSocket(tornado.websocket.WebSocketHandler):
         self.user = None
         self.token = None
         self.output_bytes = 0
+        # Decodifica la salida del PTY entre lecturas: un carácter de varios
+        # bytes (ñ, á) puede quedar partido entre dos os.read().
+        self.stdout_decoder = None
         self.loop = tornado.ioloop.IOLoop.current()
         # Bitácora de la ejecución en curso (execution_logs): id del registro,
         # fase ("compiling" / "running") y momento de inicio del programa.
@@ -793,6 +808,8 @@ class CExecutionWebSocket(tornado.websocket.WebSocketHandler):
             master_fd, slave_fd = pty.openpty()
             self.master_fd = master_fd
             self.set_terminal_size(master_fd, cols, rows)
+            enable_utf8_input(slave_fd)
+            self.stdout_decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
             # El extremo maestro se pone en no bloqueante: on_pty_read no debe
             # frenar el event loop si no hay datos.
             flags = fcntl.fcntl(master_fd, fcntl.F_GETFL)
@@ -854,7 +871,9 @@ class CExecutionWebSocket(tornado.websocket.WebSocketHandler):
 
         # Se acumula el total para cortar programas que imprimen sin parar.
         self.output_bytes += len(data)
-        self.send_json({"type": "stdout", "data": data.decode("utf-8", errors="replace")})
+        text = self.stdout_decoder.decode(data)
+        if text:
+            self.send_json({"type": "stdout", "data": text})
         if self.output_bytes > config.RUN_MAX_OUTPUT_KB * 1024:
             self.send_json({
                 "type": "stdout",
@@ -933,6 +952,12 @@ class CExecutionWebSocket(tornado.websocket.WebSocketHandler):
                 self.loop.remove_handler(self.master_fd)
             except Exception:
                 pass
+            # Bytes de un carácter que quedó incompleto al final de la salida.
+            if self.stdout_decoder is not None:
+                rest = self.stdout_decoder.decode(b"", final=True)
+                self.stdout_decoder = None
+                if rest:
+                    self.send_json({"type": "stdout", "data": rest})
             try:
                 os.close(self.master_fd)
             except Exception:
