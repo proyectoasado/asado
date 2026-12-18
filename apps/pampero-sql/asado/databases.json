@@ -1,0 +1,8 @@
+{
+  "default": "pampero",
+  "databases": {
+    "pampero": {
+      "postgresql": { "database": "${POSTGRES_DATABASE:-pampero}" }
+    }
+  }
+}

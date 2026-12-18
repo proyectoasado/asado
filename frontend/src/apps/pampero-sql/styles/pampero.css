@@ -1,0 +1,1057 @@
+/*
+ * Estilos de Pampero SQL, tomados de public/styles.css del upstream
+ * (websql@b712597, de Jorge Insfran) para conservar su aspecto. Cambios:
+ * - todo queda acotado a .pampero-sql (no afecta al resto de asado);
+ * - el tema oscuro es .pampero-sql.theme-dark y sigue al tema de asado;
+ * - sin las fuentes de Google (asado no carga nada de terceros).
+ * Al sincronizar con el upstream se vuelve a generar desde su styles.css y
+ * se reaplican los ajustes del final.
+ */
+.pampero-sql {
+  /* Estructura */
+  --bg: #f7f4e9;
+  --glow-1: #fef3c7;
+  --glow-2: #d9efe7;
+  --ink: #192027;
+  --ink-soft: #334155;
+  --muted: #64748b;
+  --muted-2: #475569;
+  --muted-soft: #94a3b8;
+  --panel: #fffdf7;
+  --panel-top: #fffefc;
+  --field-bg: #fffcf6;
+  --line: #d5cec0;
+
+  /* Marca */
+  --primary: #0f766e;
+  --primary-strong: #115e59;
+  --primary-deep: #0a4f51;
+  --on-primary: #f8fafa;
+  --accent-text: #0f766e;
+  --focus-ring: rgba(15, 118, 110, 0.15);
+
+  /* Chips / acentos teal */
+  --chip-bg: #f2faf8;
+  --chip-border: #d0e4dd;
+  --chip-ink: #0f5d57;
+  --accent-bg: #e9f5f3;
+  --accent-border: #baded9;
+  --accent-ink: #0f4c47;
+  --hover-bg: #e9f5f3;
+
+  /* Tabla */
+  --table-bg: #ffffff;
+  --th-bg: #faf4e9;
+  --th-ink: #374151;
+  --td-border: #efe8dc;
+  --row-hover: #f5f9f9;
+
+  /* Ámbar (ejercicios / advertencias) */
+  --amber-bg: #fffbeb;
+  --amber-border: #fde68a;
+  --amber-ink: #92400e;
+  --media-bg: #fef3c7;
+  --media-ink: #92400e;
+
+  /* Veredicto correcto */
+  --ok-bg: #dcfce7;
+  --ok-border: #86efac;
+  --ok-ink: #166534;
+  --done-ink: #15803d;
+
+  /* Veredicto incorrecto / dificultad avanzada */
+  --fail-bg: #fee2e2;
+  --fail-border: #fca5a5;
+  --fail-ink: #991b1b;
+
+  /* Error de ejecución */
+  --warn-bg: #ffe7dd;
+  --warn-ink: #9a3412;
+  --warn-border: #fdba99;
+
+  --radius: 16px;
+  --shadow: 0 12px 30px rgba(20, 32, 45, 0.08);
+}
+
+.pampero-sql.theme-dark {
+  --bg: #0f1419;
+  --glow-1: rgba(45, 212, 191, 0.06);
+  --glow-2: rgba(56, 189, 248, 0.05);
+  --ink: #e6edf3;
+  --ink-soft: #c4cdd6;
+  --muted: #8b97a5;
+  --muted-2: #9aa6b2;
+  --muted-soft: #6b7785;
+  --panel: #161b22;
+  --panel-top: #1a2029;
+  --field-bg: #0d1117;
+  --line: #2c333d;
+
+  --primary: #0d9488;
+  --primary-strong: #14b8a6;
+  --primary-deep: #0b3b38;
+  --on-primary: #f0fdfa;
+  --accent-text: #2dd4bf;
+  --focus-ring: rgba(45, 212, 191, 0.25);
+
+  --chip-bg: #16302c;
+  --chip-border: #235049;
+  --chip-ink: #5eead4;
+  --accent-bg: #15302c;
+  --accent-border: #235049;
+  --accent-ink: #5eead4;
+  --hover-bg: #1c2630;
+
+  --table-bg: #11161d;
+  --th-bg: #1a2029;
+  --th-ink: #c4cdd6;
+  --td-border: #232a33;
+  --row-hover: #1a212b;
+
+  --amber-bg: #2a2310;
+  --amber-border: #4d3f15;
+  --amber-ink: #fbbf24;
+  --media-bg: #3a2f12;
+  --media-ink: #fbbf24;
+
+  --ok-bg: #11271a;
+  --ok-border: #1f5132;
+  --ok-ink: #6ee7a0;
+  --done-ink: #4ade80;
+
+  --fail-bg: #2a1416;
+  --fail-border: #5a2326;
+  --fail-ink: #fca5a5;
+
+  --warn-bg: #2a1810;
+  --warn-ink: #fdba99;
+  --warn-border: #5a3320;
+
+  --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.pampero-sql * {
+  box-sizing: border-box;
+}
+
+.pampero-sql {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 14% 15%, var(--glow-1) 0%, transparent 40%),
+    radial-gradient(circle at 85% 85%, var(--glow-2) 0%, transparent 45%),
+    var(--bg);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.pampero-sql .container {
+  max-width: 1900px;
+  margin: 16px auto 32px;
+  padding: 0 18px;
+}
+
+.pampero-sql .hero {
+  position: relative;
+  margin-bottom: 12px;
+  animation: pampero-rise 0.5s ease-out;
+}
+
+.pampero-sql .theme-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.pampero-sql .theme-toggle:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+
+.pampero-sql .eyebrow {
+  margin: 0;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.pampero-sql h1,
+.pampero-sql h2 {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  margin: 0;
+}
+
+.pampero-sql h1 {
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  line-height: 1.1;
+  margin-top: 2px;
+}
+
+.pampero-sql .hero-copy {
+  margin: 4px 0 0;
+  max-width: 700px;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  padding-right: 52px;
+}
+
+.pampero-sql .layout {
+  display: grid;
+  /* El editor tiene ancho fijo (ajustable con el divisor); los resultados usan
+     minmax(0, 1fr) para poder encogerse y hacer scroll en vez de empujar el grid. */
+  grid-template-columns: var(--side-w, 250px) var(--editor-w, 480px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* Modo "resultados abajo": editor arriba, resultados debajo, sidebar a la izquierda */
+.pampero-sql .layout.stack-below {
+  grid-template-columns: var(--side-w, 250px) minmax(0, 1fr);
+  grid-template-areas:
+    "side editor"
+    "side result";
+}
+
+/* Permite que el panel de resultados se encoja por debajo del ancho de una
+   tabla grande, dejando que ésta haga scroll horizontal internamente. */
+.pampero-sql .result-panel {
+  min-width: 0;
+}
+
+.pampero-sql .layout.stack-below .side-panel {
+  grid-area: side;
+}
+
+.pampero-sql .layout.stack-below .editor-panel {
+  grid-area: editor;
+}
+
+.pampero-sql .layout.stack-below .result-panel {
+  grid-area: result;
+}
+
+/* Divisor para ajustar el ancho del editor (solo en modo "a la derecha") */
+.pampero-sql .editor-panel {
+  position: relative;
+}
+
+.pampero-sql .col-splitter {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  right: -9px;
+  width: 10px;
+  cursor: col-resize;
+  border-radius: 999px;
+  z-index: 2;
+}
+
+.pampero-sql .col-splitter::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 4px;
+  height: 46px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background-color 0.15s ease;
+}
+
+.pampero-sql .col-splitter:hover::before,
+.pampero-sql .col-splitter.dragging::before {
+  background: var(--primary);
+}
+
+.pampero-sql .layout.stack-below .col-splitter {
+  display: none;
+}
+
+.pampero-sql .result-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pampero-sql .result-title h2 {
+  white-space: nowrap;
+}
+
+.pampero-sql .panel {
+  background: linear-gradient(180deg, var(--panel-top) 0%, var(--panel) 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  animation: pampero-rise 0.55s ease-out;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.pampero-sql label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.pampero-sql select,
+.pampero-sql button {
+  width: 100%;
+  font: inherit;
+}
+
+.pampero-sql select {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: var(--field-bg);
+  color: var(--ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pampero-sql select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.pampero-sql .editor-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pampero-sql .editor-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.pampero-sql .tool-btn {
+  width: auto;
+  border: 1px solid var(--chip-border);
+  border-radius: 8px;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  cursor: pointer;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.pampero-sql .tool-btn:hover {
+  background: var(--hover-bg);
+}
+
+.pampero-sql .tool-label {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 600;
+  min-width: 34px;
+  text-align: center;
+}
+
+.pampero-sql .editor-wrap {
+  height: 360px;
+  min-height: 180px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--field-bg);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  resize: vertical;
+}
+
+.pampero-sql .editor-wrap:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.pampero-sql #query-editor {
+  height: 100%;
+}
+
+.pampero-sql .resize-hint {
+  margin: 4px 2px 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+/* Monaco suggestion widget */
+.pampero-sql .monaco-editor .suggest-widget {
+  border-radius: 8px !important;
+  border-color: var(--line) !important;
+}
+
+.pampero-sql .field-row-split {
+  display: flex;
+  gap: 10px;
+}
+
+.pampero-sql .field-row-split > div {
+  flex: 1;
+}
+
+.pampero-sql select[disabled] {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.pampero-sql .badge-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.pampero-sql .badge {
+  margin: 0;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-ink);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.pampero-sql .side-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 78vh;
+}
+
+.pampero-sql .side-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.pampero-sql .side-tab {
+  flex: 1;
+  border: 1px solid var(--chip-border);
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  cursor: pointer;
+  padding: 6px 4px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pampero-sql .side-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.pampero-sql .side-content {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.pampero-sql .side-empty {
+  margin: 8px 2px;
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.pampero-sql .tree-table {
+  margin-bottom: 2px;
+}
+
+.pampero-sql .tree-table-head,
+.pampero-sql .tree-col,
+.pampero-sql .history-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 8px;
+  font: inherit;
+  color: var(--ink);
+}
+
+.pampero-sql .tree-table-head {
+  padding: 6px 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.pampero-sql .tree-table-head:hover,
+.pampero-sql .tree-col:hover,
+.pampero-sql .history-item:hover {
+  background: var(--hover-bg);
+}
+
+.pampero-sql .tree-caret {
+  color: var(--accent-text);
+  display: inline-block;
+  width: 12px;
+}
+
+.pampero-sql .tree-col {
+  padding: 4px 8px 4px 28px;
+  font-size: 0.82rem;
+  font-family: 'Cascadia Code', Consolas, monospace;
+}
+
+.pampero-sql .tree-type {
+  color: var(--muted-soft);
+  font-size: 0.74rem;
+}
+
+.pampero-sql .history-item {
+  padding: 7px 8px;
+  margin-bottom: 4px;
+  border: 1px solid transparent;
+}
+
+.pampero-sql .history-item.history-failed {
+  border-color: var(--fail-border);
+}
+
+.pampero-sql .history-meta {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.pampero-sql .history-sql {
+  display: block;
+  font-family: 'Cascadia Code', Consolas, monospace;
+  font-size: 0.78rem;
+  word-break: break-word;
+}
+
+.pampero-sql .guide-select {
+  width: 100%;
+  border: 1px solid var(--chip-border);
+  border-radius: 10px;
+  padding: 7px 8px;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.pampero-sql .badge-nocheck {
+  background: var(--hover-bg);
+  color: var(--muted);
+}
+
+.pampero-sql .exercise-progress {
+  margin: 4px 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.pampero-sql .exercise-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid transparent;
+  background: none;
+  cursor: pointer;
+  border-radius: 8px;
+  font: inherit;
+  color: var(--ink);
+  padding: 7px 8px;
+  margin-bottom: 4px;
+}
+
+.pampero-sql .exercise-item:hover {
+  background: var(--hover-bg);
+}
+
+.pampero-sql .exercise-item.exercise-active {
+  border-color: var(--primary);
+  background: var(--hover-bg);
+}
+
+.pampero-sql .exercise-item.exercise-done .exercise-item-head {
+  color: var(--done-ink);
+}
+
+.pampero-sql .exercise-item-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.pampero-sql .exercise-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+.pampero-sql .badge-basica {
+  background: var(--accent-bg);
+  color: var(--accent-ink);
+}
+
+.pampero-sql .badge-media {
+  background: var(--media-bg);
+  color: var(--media-ink);
+}
+
+.pampero-sql .badge-avanzada {
+  background: var(--fail-bg);
+  color: var(--fail-ink);
+}
+
+.pampero-sql .exercise-snippet {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.pampero-sql .exercise-box {
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.pampero-sql .exercise-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pampero-sql .exercise-box-head strong {
+  font-size: 0.88rem;
+  color: var(--amber-ink);
+}
+
+.pampero-sql .exercise-box-head button {
+  width: auto;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--amber-ink);
+  font-size: 0.9rem;
+  padding: 2px 6px;
+}
+
+.pampero-sql .exercise-box p {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.pampero-sql #verifyBtn {
+  border: none;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 8px;
+  background: linear-gradient(135deg, #b45309, #92400e);
+  color: #fffbeb;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 8px 16px rgba(180, 83, 9, 0.25);
+}
+
+.pampero-sql #verifyBtn:hover {
+  background: linear-gradient(135deg, #92400e, #78350f);
+}
+
+.pampero-sql #verifyBtn[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pampero-sql #verdict {
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+}
+
+.pampero-sql #verdict ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+
+.pampero-sql .verdict-ok {
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok-ink);
+}
+
+.pampero-sql .verdict-fail {
+  background: var(--fail-bg);
+  border: 1px solid var(--fail-border);
+  color: var(--fail-ink);
+}
+
+.pampero-sql .verdict-warning {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(146, 64, 14, 0.35);
+  color: var(--amber-ink);
+  font-size: 0.86rem;
+}
+
+.pampero-sql .verdict-warn {
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+}
+
+.pampero-sql .verdict-warn .verdict-warning {
+  border-top: none;
+  padding-top: 0;
+  margin: 2px 0;
+}
+
+.pampero-sql #executeBtn {
+  border: none;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 8px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+  color: var(--on-primary);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 8px 16px rgba(15, 118, 110, 0.25);
+}
+
+.pampero-sql #executeBtn:hover {
+  background: linear-gradient(135deg, var(--primary-strong), var(--primary-deep));
+}
+
+.pampero-sql #executeBtn[disabled] {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.pampero-sql .actions-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pampero-sql .hint {
+  margin: 8px 0 0;
+  min-width: 130px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.pampero-sql .result-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pampero-sql .meta {
+  margin: 0;
+  color: var(--muted-2);
+  font-size: 0.84rem;
+  text-align: right;
+}
+
+.pampero-sql .table-wrap {
+  overflow: auto;
+  max-width: 100%;
+  max-height: 62vh;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--table-bg);
+}
+
+.pampero-sql .table-empty {
+  padding: 14px;
+  margin: 0;
+  color: var(--muted-2);
+}
+
+.pampero-sql table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+
+.pampero-sql th,
+.pampero-sql td {
+  border-bottom: 1px solid var(--td-border);
+  padding: 10px 9px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pampero-sql th {
+  position: sticky;
+  top: 0;
+  background: var(--th-bg);
+  color: var(--th-ink);
+  z-index: 1;
+}
+
+.pampero-sql tbody tr:hover {
+  background: var(--row-hover);
+}
+
+.pampero-sql td.null-value {
+  font-style: italic;
+  color: var(--muted-soft);
+}
+
+.pampero-sql .error {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--warn-border);
+}
+
+.pampero-sql .error-hint {
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-top: 8px;
+  font-size: 0.88rem;
+}
+
+.pampero-sql .hidden {
+  display: none;
+}
+
+@keyframes pampero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Por debajo de 1180px no entran 3 columnas: editor y resultados se apilan
+   a la derecha del sidebar, sin importar el modo elegido. */
+@media (max-width: 1180px) {
+  .pampero-sql .layout,
+.pampero-sql .layout.stack-below {
+    grid-template-columns: var(--side-w, 250px) minmax(0, 1fr);
+    grid-template-areas:
+      "side editor"
+      "side result";
+  }
+
+  .pampero-sql .layout .side-panel {
+    grid-area: side;
+  }
+
+  .pampero-sql .layout .editor-panel {
+    grid-area: editor;
+  }
+
+  .pampero-sql .layout .result-panel {
+    grid-area: result;
+  }
+
+  .pampero-sql .col-splitter {
+    display: none;
+  }
+}
+
+@media (max-width: 940px) {
+  .pampero-sql .layout,
+.pampero-sql .layout.stack-below {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "side"
+      "editor"
+      "result";
+  }
+
+  .pampero-sql .side-panel {
+    max-height: 300px;
+  }
+
+  .pampero-sql .result-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .pampero-sql .meta {
+    text-align: left;
+  }
+}
+
+@media (max-width: 620px) {
+  .pampero-sql .container {
+    padding: 0 12px;
+    margin-top: 18px;
+  }
+
+  .pampero-sql .panel {
+    padding: 12px;
+    border-radius: 13px;
+  }
+
+  .pampero-sql .actions-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .pampero-sql .hint {
+    margin-top: 0;
+  }
+}
+
+
+/* ---------- Ajustes de asado (reaplicar al sincronizar) ---------- */
+
+/* Los componentes de asado dentro de la app (por ejemplo, el formulario de
+   código) no toman las reglas genéricas del upstream para botones y etiquetas. */
+.pampero-sql .asado-ui button {
+  width: auto;
+}
+
+.pampero-sql .asado-ui label {
+  font-size: 0.9rem;
+}
+
+/* Pantalla completa: los tres paneles ocupan todo el alto bajo la barra de
+   asado, con un margen y el fondo del original alrededor. */
+.pampero-sql {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pampero-sql .container {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pampero-sql .layout {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* Editor arriba y resultados abajo: se reparten el alto (más para el
+   editor, que tiene los controles). Si aun así no entra, el panel del editor
+   se desplaza en vez de cortar el botón de ejecutar. */
+.pampero-sql .layout.stack-below {
+  grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.pampero-sql .layout.stack-below .editor-panel {
+  overflow-y: auto;
+}
+
+@media (max-width: 1180px) {
+  .pampero-sql .layout {
+    grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .pampero-sql .layout .editor-panel {
+    overflow-y: auto;
+  }
+}
+
+.pampero-sql .side-panel {
+  max-height: none;
+}
+
+.pampero-sql .editor-panel,
+.pampero-sql .result-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* El editor llena lo que queda de su panel (el alto lo da la ventana). */
+.pampero-sql .editor-wrap.editor-fill {
+  flex: 1;
+  height: auto;
+  min-height: 110px;
+  resize: none;
+}
+
+.pampero-sql .table-wrap {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+/* En pantallas angostas los paneles se apilan y la página vuelve a hacer
+   scroll, como en el original. */
+@media (max-width: 940px) {
+  .pampero-sql .layout,
+  .pampero-sql .layout.stack-below {
+    grid-template-rows: none;
+  }
+
+  .pampero-sql .editor-wrap.editor-fill {
+    flex: none;
+    height: 360px;
+    resize: vertical;
+  }
+
+  .pampero-sql .table-wrap {
+    max-height: 62vh;
+  }
+
+  .pampero-sql .container,
+  .pampero-sql .layout {
+    flex: none;
+  }
+
+  .pampero-sql .layout .editor-panel {
+    overflow-y: visible;
+  }
+}

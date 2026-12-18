@@ -1,0 +1,5 @@
+# Contexto de la imagen de práctica: solo los scripts de pampero y los de acá.
+*
+!pampero/PostgreSQL/pamperopostgre.sql
+!pampero/PostgreSQL/pamperopostgre.test.sql
+!practica-pg/*.sh

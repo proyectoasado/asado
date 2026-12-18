@@ -1,0 +1,68 @@
+name: Reportar un error
+description: Algo de asado o de una de sus aplicaciones no funciona como debería.
+title: "[Error] "
+labels: ["error"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisarnos. Antes de seguir, buscá si ya hay un issue sobre lo mismo.
+
+        **¿Es un problema de seguridad?** No lo publiques acá: seguí [`SECURITY.md`](../blob/main/SECURITY.md).
+
+        No incluyas contraseñas, códigos de acceso ni datos personales de otras personas.
+  - type: dropdown
+    id: parte
+    attributes:
+      label: ¿Dónde pasa?
+      options:
+        - Plataforma asado (cuentas, inicio, cursos, soporte)
+        - IDE Online C23
+        - Pampero SQL
+        - Administración
+        - Instalación o actualización (Docker, gestionar.sh)
+        - Otro
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de asado
+      description: Está en "Acerca de" o en /novedades.
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: ¿Qué pasa?
+      description: Qué ves (mensajes de error, capturas).
+    validations:
+      required: true
+  - type: textarea
+    id: que-esperabas
+    attributes:
+      label: ¿Qué esperabas que pasara?
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Cómo reproducirlo
+      description: Paso a paso, con el papel de la cuenta (estudiante, docente, administrador, invitado).
+      placeholder: |
+        1. Ingresá como estudiante.
+        2. Abrí ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: entorno
+    attributes:
+      label: Navegador y sistema
+      placeholder: "Firefox 140 en Ubuntu 24.04"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Algo más
+      description: Registros del servidor (sin datos sensibles) o cualquier detalle que ayude.

@@ -1,0 +1,56 @@
+# Changelog
+
+Cambios relevantes de asado y sus aplicaciones. El formato está inspirado en
+[Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y se usa
+[versionado semántico](https://semver.org/lang/es/): el sistema, la API y el frontend comparten número
+de versión (archivo `VERSION`). El esquema de la base se versiona con migraciones de dbmate (ver
+[`docs/MIGRACIONES.md`](docs/MIGRACIONES.md)). Para usuarios, el resumen de cada versión se publica
+en `/novedades` (`frontend/src/platform/data/releases.js`).
+
+## 0.1.0 — 2026-12-18
+
+Primera versión pública.
+
+### Plataforma asado
+
+- Una API (Python, Tornado) y una SPA (Vue 3 + Vite) organizadas por capas: `platform/` (cuentas,
+  ingreso, cursos, administración, soporte), `apps/<app>/` y `shared/`.
+- Cuentas con roles (estudiante, docente, administrador), registro con código y/o confirmación por
+  mail, restablecimiento de contraseña por mail (opcional), cambio de contraseña con cierre de las
+  demás sesiones, verificación anti-bots propia (ALTCHA; Cloudflare Turnstile opcional) y bloqueos.
+- Aplicaciones habilitadas por cuenta, con códigos de acceso por aplicación (cupo y vencimiento
+  opcionales) o desde la administración. Acceso de invitado por aplicación, con código, sesión por
+  tiempo y cupo por código y dispositivo.
+- Cursos de la plataforma (año y período lectivo, docentes, estudiantes, carga por CSV, códigos de
+  curso, archivo en solo lectura). Los docentes restablecen la contraseña de sus estudiantes, con
+  auditoría.
+- Soporte con formulario público, "Mis consultas" y respuestas por mail (opcional).
+- Administración: cuentas, cursos, códigos, invitados, bloqueos, soporte, bitácoras de ingresos,
+  acciones y ejecuciones (con retención configurable) y estado del sistema.
+- Gateway de aplicaciones con backend propio (`docs/GATEWAY_APPS.md`): identidad firmada, cupo de
+  invitados, registro de actividad declarado por la app y paneles de administración por app con
+  administradores de la app y alcance para docentes.
+- Instalación y mantenimiento con Docker (`./start_docker.sh`, `./gestionar.sh`) y suite de pruebas
+  (`./scripts/pruebas.sh`).
+
+### IDE Online C23
+
+- Editor Monaco con pestañas, chequeo de sintaxis en el navegador (Tree-sitter), formateo con
+  clang-format (K&R o Allman) y autoguardado opcional.
+- Compilación con GCC en C23 de los módulos incluidos, terminal interactiva (PTY + xterm.js) y
+  ejecución aislada con límites de tiempo y memoria.
+- `utilidades.h` para leer datos con validación, plantillas y guía de C23.
+- Archivos y carpetas por cuenta, descarga en ZIP y archivos compartidos con los docentes del curso.
+
+### Pampero SQL
+
+- Integración de Pampero SQL Runner (websql, de Jorge Insfran, MIT) con su backend de Node detrás
+  del gateway y la interfaz reescrita en Vue (`apps/pampero-sql/UPSTREAM.md`).
+- Base de práctica Pampero en PostgreSQL de solo lectura, guías de ejercicios con verificación,
+  historial por cuenta y panel de administración (actividad, usuarios con la app, contraseñas y
+  códigos de acceso).
+
+### Visualizador Algoritmos y Estructuras
+
+- Listas enlazadas (simple, doble y circular) y ordenamiento por selección, inserción y burbuja,
+  animados paso a paso, con historial, exportación a PNG/SVG y estructuras guardadas en la cuenta.

@@ -1,0 +1,14 @@
+{
+  "name": "IDE Online C23 · asado",
+  "short_name": "IDE C23",
+  "description": "Escribí, compilá y ejecutá programas en C23 desde el navegador. Una herramienta de asado.",
+  "lang": "es-AR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e1e1e",
+  "theme_color": "#1e1e1e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

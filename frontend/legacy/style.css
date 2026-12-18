@@ -1,0 +1,1648 @@
+/* ==========================================================================
+   Hoja de estilos del IDE Online C23
+   ==========================================================================
+   Organización del archivo, en orden de aparición:
+     1. Reset mínimo y variables de tema (dos paletas: oscura por defecto y
+        clara de alto contraste, activada con body.light-theme).
+     2. Layout general (body y #app-shell en columna) y cabecera.
+     3. Componentes: botones, menús desplegables, sidebar y árbol.
+     4. Editor, pestañas, separador redimensionable y terminal.
+     5. Modales, formularios, tablas y panel de administración.
+     6. Autenticación (fortaleza de contraseña, Turnstile) y utilidades.
+
+   Reglas de mantenimiento:
+     - Los colores de la interfaz salen de las variables de :root; solo las
+       piezas que necesitan un valor propio (Monaco, xterm, badges de estado)
+       usan literales y por eso se repiten en el bloque del tema claro.
+     - No hay @media queries ni container queries: la adaptación se resuelve
+       con flex, anchos mínimos y overflow. Tampoco hay todavía estilos de
+       :focus-visible ni un bloque prefers-reduced-motion; las transiciones
+       son cortas y decorativas (0.1 a 0.2 s), no imprescindibles.
+     - El scroll siempre vive en un hijo con flex: 1 y min-height: 0; el
+       contenedor padre recorta con overflow: hidden para que la página no
+       crezca más allá del viewport.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Reset mínimo: caja consistente y sin márgenes por defecto. No se normaliza
+   nada más para no pelear con los estilos propios de Monaco y xterm.
+   -------------------------------------------------------------------------- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Variables de tema. Toda la paleta se define una sola vez acá; los
+   componentes consumen var(--...) y así el cambio de tema no requiere tocar
+   reglas. Los nombres describen el rol (bg-panel, text-muted), no el color.
+   -------------------------------------------------------------------------- */
+:root {
+  --bg-darkest: #121214;
+  --bg-darker: #18181b;
+  --bg-dark: #1e1e24;
+  --bg-panel: #27272a;
+  --border-color: #3f3f46;
+  --text-main: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --font-mono: "Fira Code", "Cascadia Code", "JetBrains Mono", Consolas, Menlo, monospace;
+}
+
+/* --------------------------------------------------------------------------
+   Tema claro. No se limita a invertir la paleta: se eligen tonos con
+   contraste suficiente sobre fondos blancos (texto casi negro, acento azul
+   oscuro) y se corrigen a mano las superficies que Monaco y xterm no toman de
+   las variables.
+   -------------------------------------------------------------------------- */
+/* Tema Claro de Alto Contraste */
+body.light-theme {
+  --bg-darkest: #f1f5f9;
+  --bg-darker: #ffffff;
+  --bg-dark: #f8fafc;
+  --bg-panel: #e2e8f0;
+  --border-color: #cbd5e1;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --success: #15803d;
+  --danger: #b91c1c;
+  --warning: #b45309;
+}
+
+body.light-theme .editor-panel {
+  background-color: #ffffff;
+}
+
+body.light-theme .terminal-panel {
+  background-color: #f8fafc;
+}
+
+body.light-theme #terminal-container {
+  background-color: #ffffff;
+}
+
+body.light-theme .panel-header,
+body.light-theme .sidebar-header {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+body.light-theme .btn-secondary {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+body.light-theme .btn-secondary:hover:not(:disabled) {
+  background-color: #e2e8f0;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+body.light-theme .btn-secondary:active:not(:disabled) {
+  background-color: #cbd5e1;
+}
+
+/* Botón Guardar en Tema Claro con alto contraste */
+body.light-theme #btn-save-file {
+  background-color: #2563eb;
+  color: #ffffff;
+  border-color: #1d4ed8;
+}
+body.light-theme #btn-save-file:hover:not(:disabled) {
+  background-color: #1d4ed8;
+  color: #ffffff;
+  border-color: #1e40af;
+}
+body.light-theme #btn-save-file:active:not(:disabled) {
+  background-color: #1e40af;
+}
+
+body.light-theme .save-indicator.saved {
+  color: #15803d;
+}
+body.light-theme .save-indicator.unsaved {
+  color: #b45309;
+}
+
+/* Pestañas de archivos en tema claro */
+body.light-theme .editor-tabs {
+  background-color: #e2e8f0;
+}
+body.light-theme .editor-tab {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+body.light-theme .editor-tab:hover {
+  background-color: #e2e8f0;
+  color: #0f172a;
+}
+body.light-theme .editor-tab.active {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+body.light-theme .editor-tab-close:hover {
+  background-color: rgba(15, 23, 42, 0.1);
+  color: #0f172a;
+}
+
+/* --------------------------------------------------------------------------
+   Base del layout. body ocupa exactamente el viewport y es una columna flex:
+   cabecera de alto fijo y luego #app-shell con flex: 1. overflow: hidden evita
+   el scroll de página; cada panel administra el suyo.
+   -------------------------------------------------------------------------- */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg-darkest);
+  color: var(--text-main);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Cabecera. flex-shrink: 0 para que no se comprima cuando el área de trabajo
+   pide altura. z-index 20 la deja debajo de dropdowns (50) y modales (100),
+   pero por encima del workspace.
+   -------------------------------------------------------------------------- */
+/* Header Principal */
+.header {
+  height: 50px;
+  background-color: var(--bg-dark);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.header-center {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.active-file-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background-color: var(--bg-darker);
+  border: 1px solid var(--border-color);
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.autosave-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.autosave-toggle input {
+  cursor: pointer;
+}
+
+.save-indicator {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.save-indicator.saved { color: var(--success); }
+.save-indicator.unsaved { color: var(--warning); font-weight: 500; }
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Botones. Una clase base (.btn) define tipografía, padding y transición, y
+   las variantes solo cambian color. :disabled se marca con opacidad y cursor,
+   sin depender del color, para que se lea igual en ambos temas.
+   -------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.btn-primary {
+  background-color: #059669;
+  color: white;
+}
+.btn-primary:hover:not(:disabled) { background-color: #047857; }
+
+/* El nombre del archivo en el botón Ejecutar no debe desbordar el encabezado */
+#btn-run {
+  max-width: 250px;
+}
+#btn-run-text {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-danger {
+  background-color: #dc2626;
+  color: white;
+}
+.btn-danger:hover:not(:disabled) { background-color: #b91c1c; }
+
+.btn-secondary {
+  background-color: var(--bg-panel);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+.btn-secondary:hover:not(:disabled) { background-color: #3f3f46; }
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-icon-header {
+  background: var(--bg-darker);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn-icon-header:hover {
+  background-color: var(--bg-panel);
+}
+
+/* Split Button para Ejecutar / Opciones */
+.split-btn-container {
+  display: inline-flex;
+  position: relative;
+  border-radius: 6px;
+}
+.split-btn-container .btn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.split-btn-container .btn.btn-arrow {
+  padding: 6px 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  font-size: 11px;
+}
+
+/* --------------------------------------------------------------------------
+   Menús desplegables. position: absolute respecto de su contenedor (que es
+   relative) y z-index 50: por encima de la cabecera y por debajo de los
+   modales. Se ocultan con display: none y app.js alterna .open.
+   -------------------------------------------------------------------------- */
+/* Menús Desplegables */
+.dropdown-container {
+  position: relative;
+}
+
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 5px);
+  background-color: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.55);
+  min-width: 230px;
+  z-index: 50;
+  padding: 6px 0;
+}
+.dropdown-menu.open {
+  display: block;
+}
+.dropdown-right {
+  right: 0;
+}
+
+.dropdown-header {
+  padding: 6px 14px 8px 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 4px;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background-color: var(--border-color);
+  margin: 4px 0;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 14px;
+  font-size: 13px;
+  background: transparent;
+  border: none;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+.dropdown-item:hover {
+  background-color: var(--bg-panel);
+}
+.dropdown-item.text-danger {
+  color: var(--danger);
+}
+.dropdown-item.text-danger:hover {
+  background-color: rgba(239, 68, 68, 0.15);
+}
+
+/* Ítems del menú que funcionan como interruptor */
+.dropdown-item-toggle {
+  justify-content: space-between;
+  gap: 12px;
+}
+.dropdown-item-toggle .menu-item-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.menu-switch {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background-color: var(--border-color);
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+.menu-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease;
+}
+.dropdown-item-toggle.is-on .menu-switch {
+  background-color: var(--accent);
+}
+.dropdown-item-toggle.is-on .menu-switch::after {
+  transform: translateX(14px);
+}
+body.light-theme .menu-switch {
+  background-color: #cbd5e1;
+}
+body.light-theme .dropdown-item-toggle.is-on .menu-switch {
+  background-color: #1d4ed8;
+}
+
+/* Botón de Menú de Usuario */
+.btn-user-menu {
+  background: var(--bg-darker);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-user-menu:hover {
+  background-color: var(--bg-panel);
+}
+.btn-user-menu .user-name {
+  color: #a78bfa;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Espacio de trabajo. Fila flex que ocupa el resto del alto; overflow: hidden
+   recorta y delega el scroll en el árbol y en los paneles.
+   -------------------------------------------------------------------------- */
+/* Espacio de trabajo */
+.workspace {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Sidebar y árbol. Ancho fijo con flex-shrink: 0 (no se achica al reducir la
+   ventana; se colapsa desde la cabecera) y columna flex donde solo
+   .tree-container scrollea: flex: 1 + overflow-y: auto. Las acciones del nodo
+   se muestran en hover, de ahí que .node-actions nazca con display: none.
+   -------------------------------------------------------------------------- */
+/* Sidebar - Árbol de archivos */
+.sidebar {
+  width: 250px;
+  background-color: var(--bg-darker);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  user-select: none;
+  transition: width 0.2s ease, opacity 0.2s ease;
+}
+
+.sidebar.collapsed {
+  display: none;
+}
+
+.sidebar-header {
+  height: 38px;
+  background-color: #1a1a1e;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.sidebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.btn-tool {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-tool:hover {
+  background-color: var(--bg-panel);
+  color: var(--text-main);
+}
+
+.tree-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 0;
+}
+
+/* Selector entre el espacio de trabajo y los archivos compartidos */
+.sidebar-view-switch {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--bg-dark);
+}
+
+.sidebar-view-select {
+  width: 100%;
+  height: 28px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   Archivos compartidos. Reutiliza la estética del árbol con una jerarquía
+   curso, estudiante y archivo; los archivos son de solo lectura y se marcan
+   con un candado y la pestaña .editor-tab-shared.
+   -------------------------------------------------------------------------- */
+/* Árbol de archivos compartidos (docentes) */
+.shared-empty {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  padding: 12px;
+  line-height: 1.5;
+}
+
+.shared-course {
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 5px;
+  margin-bottom: 4px;
+}
+
+.shared-course-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px 5px;
+  background-color: rgba(125, 125, 125, 0.08);
+}
+
+.shared-course-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-student {
+  margin: 4px 0 2px;
+}
+
+.shared-student-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 10px 3px 14px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.shared-student-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-file-count {
+  flex-shrink: 0;
+  min-width: 18px;
+  text-align: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  font-size: 10px;
+}
+
+.shared-file-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 24px;
+  font-size: 12.5px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+}
+
+.shared-file-node:hover {
+  background-color: rgba(125, 125, 125, 0.1);
+  border-left-color: var(--accent);
+}
+
+.shared-file-path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.shared-lock {
+  font-size: 10px;
+  opacity: 0.65;
+}
+
+/* Marca de archivo compartido en el árbol del estudiante */
+.node-shared-mark {
+  font-size: 10px;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.btn-node-action.shared-active {
+  color: var(--accent);
+}
+
+/* Pestañas de archivos compartidos (sólo lectura) */
+.editor-tab-shared {
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.save-indicator.read-only {
+  color: var(--text-muted);
+}
+
+.tree-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: background-color 0.1s;
+}
+
+.tree-node:hover {
+  background-color: rgba(125, 125, 125, 0.1);
+}
+
+.tree-node.active {
+  background-color: rgba(59, 130, 246, 0.15);
+  border-left-color: var(--accent);
+  color: #60a5fa;
+  font-weight: 500;
+}
+
+.tree-node.drag-over {
+  background-color: rgba(59, 130, 246, 0.3) !important;
+  outline: 1px dashed var(--accent);
+}
+
+.node-content {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-icon {
+  font-size: 14px;
+  display: inline-block;
+  width: 16px;
+  text-align: center;
+}
+
+.node-actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.tree-node:hover .node-actions {
+  display: flex;
+}
+
+.btn-node-action {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.btn-node-action:hover {
+  color: var(--text-main);
+  background-color: var(--bg-panel);
+}
+
+/* --------------------------------------------------------------------------
+   Editor + terminal. flex: 1 dentro del workspace y overflow: hidden; las dos
+   orientaciones cambian flex-direction (row o column) y reparten con flex
+   proporcional. Los min-width/min-height evitan que un panel desaparezca al
+   arrastrar el separador; los max-width/max-height reservan el mínimo del otro
+   panel (320 px de editor más 6 px de separador en vertical).
+   -------------------------------------------------------------------------- */
+/* Contenido Principal (Editor + Terminal) */
+.main-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  height: 100%;
+}
+
+/* Modo División Vertical */
+.workspace.layout-vertical .main-content {
+  flex-direction: row;
+}
+
+.workspace.layout-vertical .editor-panel {
+  flex: 1.1;
+  border-right: none;
+  min-width: 320px;
+}
+
+.workspace.layout-vertical .terminal-panel {
+  flex: 0.9;
+  min-width: 240px;
+  max-width: calc(100% - 326px);
+}
+
+/* Modo División Horizontal */
+.workspace.layout-horizontal .main-content {
+  flex-direction: column;
+}
+
+.workspace.layout-horizontal .editor-panel {
+  flex: 1.2;
+  border-bottom: none;
+  border-right: none;
+  min-height: 180px;
+}
+
+.workspace.layout-horizontal .terminal-panel {
+  flex: 0.8;
+  min-height: 140px;
+  max-height: calc(100% - 186px);
+}
+
+/* --------------------------------------------------------------------------
+   Separador arrastrable. flex: 0 0 6px para no crecer ni encogerse; z-index 5
+   lo mantiene por encima de los paneles pero debajo de dropdowns y modales.
+   touch-action: none es necesario para que el arrastre funcione en pantallas
+   táctiles sin que el navegador se quede con el gesto de scroll.
+   -------------------------------------------------------------------------- */
+/* Separador redimensionable editor / terminal */
+.panel-resizer {
+  flex: 0 0 6px;
+  position: relative;
+  z-index: 5;
+  background-color: var(--bg-darker);
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  cursor: col-resize;
+  touch-action: none;
+  transition: background-color 0.12s ease;
+}
+
+.panel-resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 28px;
+  border-radius: 2px;
+  background-color: var(--text-muted);
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+}
+
+.workspace.layout-horizontal .panel-resizer {
+  cursor: row-resize;
+  border-left: none;
+  border-right: none;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.workspace.layout-horizontal .panel-resizer::after {
+  width: 28px;
+  height: 2px;
+}
+
+.panel-resizer:hover,
+body.is-resizing-panels .panel-resizer {
+  background-color: var(--accent);
+}
+
+.main-content.terminal-hidden .panel-resizer {
+  display: none;
+}
+
+body.is-resizing-panels {
+  user-select: none;
+}
+
+/* Terminal Oculta */
+.terminal-panel.hidden {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Panel del editor. Columna flex con overflow: hidden; el área de Monaco
+   (#editor-container) recibe flex: 1 y altura completa, y el textarea de
+   respaldo queda oculto hasta que haga falta. Los colores internos de Monaco
+   no salen de las variables, por eso el tema claro los redefine aparte.
+   -------------------------------------------------------------------------- */
+/* Editor Panel */
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  background-color: #1e1e1e;
+  overflow: hidden;
+}
+
+.panel-header {
+  height: 38px;
+  background-color: #1f1f23;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* Encabezado de la terminal */
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terminal-header {
+  gap: 10px;
+}
+
+.terminal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.terminal-header .panel-actions {
+  flex-shrink: 0;
+}
+
+.terminal-title-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.terminal-title-label {
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.terminal-file-badge {
+  display: inline-block;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-panel);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.terminal-state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background-color: var(--bg-panel);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.terminal-state-badge[data-state="compiling"] {
+  color: var(--warning);
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.terminal-state-badge[data-state="running"],
+.terminal-state-badge[data-state="success"] {
+  color: var(--success);
+  background-color: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.terminal-state-badge[data-state="warning"] {
+  color: var(--warning);
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.terminal-state-badge[data-state="error"] {
+  color: var(--danger);
+  background-color: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.terminal-state-badge[data-state="stopped"] {
+  color: var(--text-muted);
+  background-color: var(--bg-panel);
+  border-color: var(--border-color);
+}
+
+.btn-terminal-action {
+  gap: 5px;
+  font-size: 11px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+}
+
+.btn-terminal-action:hover {
+  border-color: var(--border-color);
+}
+
+body.light-theme .terminal-file-badge {
+  background-color: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+/* --------------------------------------------------------------------------
+   Pestañas. Una sola fila con scroll horizontal (overflow-x: auto y scrollbar
+   fina) en lugar de varias líneas: la altura del panel no debe cambiar según
+   cuántos archivos haya abiertos. El ancho máximo por pestaña recorta nombres
+   largos con puntos suspensivos.
+   -------------------------------------------------------------------------- */
+/* Pestañas de archivos abiertos */
+.editor-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  background-color: #18181b;
+  border-bottom: 1px solid var(--border-color);
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+
+.editor-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background-color: #1a1a1e;
+  border-right: 1px solid var(--border-color);
+  border-top: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 220px;
+  user-select: none;
+}
+
+.editor-tab:hover {
+  background-color: #222227;
+  color: var(--text-main);
+}
+
+.editor-tab.active {
+  background-color: #1e1e1e;
+  color: var(--text-main);
+  border-top-color: var(--accent);
+}
+
+.editor-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editor-tab-dirty {
+  color: var(--warning);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.editor-tab-running {
+  color: var(--success);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.editor-tab-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 2px;
+  border-radius: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.editor-tab-close:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--text-main);
+}
+
+.open-limit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.open-limit-list .btn {
+  justify-content: flex-start;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+#editor-container {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#editor-fallback {
+  width: 100%;
+  height: 100%;
+  background-color: #1e1e1e;
+  color: #d4d4d4;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  padding: 12px;
+  border: none;
+  resize: none;
+  outline: none;
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Terminal. Mismo patrón que el editor: columna flex, overflow: hidden y
+   #terminal-container con flex: 1 para que xterm calcule filas y columnas con
+   el tamaño real del panel (addon-fit).
+   -------------------------------------------------------------------------- */
+/* Terminal Panel */
+.terminal-panel {
+  display: flex;
+  flex-direction: column;
+  background-color: #0d0e11;
+  overflow: hidden;
+}
+
+#terminal-container {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  padding: 8px 10px 10px 10px;
+  overflow: hidden;
+}
+
+.xterm {
+  height: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Modales. Overlay fijo a pantalla completa con z-index 100 (por encima de la
+   cabecera y de los dropdowns) y fondo semitransparente con blur. Se muestran
+   agregando .open, que cambia display: none por flex para centrar la tarjeta.
+   La tarjeta es una columna flex con max-height: 85vh y solo .modal-body
+   scrollea: encabezado y pie quedan siempre visibles.
+   -------------------------------------------------------------------------- */
+/* Modales */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(3px);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-overlay.open {
+  display: flex;
+}
+
+.modal-card {
+  background-color: var(--bg-dark);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  max-width: 580px;
+  width: 90%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
+}
+
+.modal-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-body {
+  padding: 18px;
+  overflow-y: auto;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.modal-footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   Formularios. Inputs y selects comparten altura y borde; el foco se marca con
+   el color de acento en el borde, sin quitar el outline sin reemplazo.
+   -------------------------------------------------------------------------- */
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+
+.form-input, .form-select {
+  width: 100%;
+  background-color: var(--bg-darkest);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  outline: none;
+}
+.form-input:focus, .form-select:focus {
+  border-color: var(--accent);
+}
+
+/* --------------------------------------------------------------------------
+   Tablas. border-collapse para que los bordes de celda no se dupliquen y
+   hover por fila para seguir la lectura. Los encabezados van en mayúsculas y
+   más chicos para diferenciarse del contenido.
+   -------------------------------------------------------------------------- */
+/* Tabla de Respaldos */
+.table-files {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-top: 8px;
+}
+.table-files th, .table-files td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+}
+.table-files th {
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.table-files tr:hover td {
+  background-color: var(--bg-panel);
+}
+
+/* Los badges de rol usan fondos translúcidos sobre el color base: funcionan
+   en ambos temas porque el texto es oscuro y el fondo apenas se tiñe. */
+/* Rol del usuario en el menú y en las tablas */
+.role-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  border: 1px solid transparent;
+  vertical-align: middle;
+}
+.role-badge[data-role="student"] {
+  color: #0e7490;
+  background-color: rgba(6, 182, 212, 0.15);
+  border-color: rgba(6, 182, 212, 0.35);
+}
+.role-badge[data-role="teacher"] {
+  color: #a16207;
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.role-badge[data-role="admin"] {
+  color: #7e22ce;
+  background-color: rgba(168, 85, 247, 0.16);
+  border-color: rgba(168, 85, 247, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   Administración. El modal usa .modal-card-wide; las pestañas son botones con
+   borde inferior de acento en la activa y los formularios son filas flex que
+   envuelven (flex-wrap) para no romper en anchos chicos.
+   -------------------------------------------------------------------------- */
+/* Administración */
+.modal-card-wide {
+  max-width: 940px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-tab {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 4px 4px 0 0;
+}
+.admin-tab:hover {
+  color: var(--text-main);
+  background-color: var(--bg-panel);
+}
+.admin-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.admin-section-title {
+  font-size: 13px;
+  color: var(--text-main);
+  margin-bottom: 10px;
+}
+
+.admin-form-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.admin-form-row .form-input,
+.admin-form-row .form-select {
+  flex: 1 1 160px;
+  width: auto;
+  min-width: 140px;
+}
+.admin-form-row input[type="file"] {
+  flex: 1 1 260px;
+  padding: 6px 8px;
+}
+.admin-form-row .btn {
+  flex: 0 0 auto;
+}
+
+.admin-table-wrap {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  max-height: 300px;
+  overflow: auto;
+}
+.admin-table-wrap .table-files {
+  margin-top: 0;
+}
+/* Encabezado fijo: el wrapper scrollea en ambos ejes (max-height: 300px) y el
+   th queda pegado arriba. Necesita fondo opaco propio; si no, el contenido se
+   ve por debajo al scrollear. */
+.admin-table-wrap .table-files th {
+  position: sticky;
+  top: 0;
+  background-color: var(--bg-dark);
+}
+.admin-empty {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  padding: 10px;
+}
+
+.admin-message {
+  padding: 8px 11px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-darkest);
+}
+.admin-message.success {
+  color: var(--success);
+  border-color: rgba(16, 185, 129, 0.4);
+  background-color: rgba(16, 185, 129, 0.1);
+}
+.admin-message.error {
+  color: var(--danger);
+  border-color: rgba(239, 68, 68, 0.4);
+  background-color: rgba(239, 68, 68, 0.1);
+}
+.admin-message ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.admin-message li {
+  margin-bottom: 2px;
+}
+
+.admin-help {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  margin-bottom: 12px;
+}
+.admin-loading {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.admin-teachers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.teacher-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--bg-darkest);
+  font-size: 12.5px;
+}
+.teacher-row .btn {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+/* --------------------------------------------------------------------------
+   Tarjetas de cursos (vista de estudiantes y docentes). Cada tarjeta es un
+   bloque con encabezado y cuerpo; el encabezado envuelve para acomodar título
+   y acciones en pantallas angostas.
+   -------------------------------------------------------------------------- */
+/* Tarjetas de cursos (vista de estudiantes y docentes) */
+.my-courses-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.course-card {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--bg-darkest);
+}
+.course-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: var(--bg-panel);
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+.course-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.course-short-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+.course-card-body {
+  padding: 10px 12px;
+}
+.course-section-title {
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.course-empty {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+/* --------------------------------------------------------------------------
+   #app-shell. Columna flex que ocupa el viewport. min-height: 0 es clave: sin
+   él, un hijo flex no puede encogerse por debajo de su contenido y el scroll
+   interno de los paneles deja de funcionar. [hidden] gana con !important
+   porque display: flex lo anularía.
+   -------------------------------------------------------------------------- */
+/* Contenedor del IDE: oculto hasta confirmar la sesión */
+#app-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+#app-shell[hidden] {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   Autenticación. La fortaleza se pinta con barras; data-level (0 a 4)
+   selecciona el color y cuántas se encienden. El color nunca es el único
+   indicador: también hay etiqueta y lista de problemas.
+   -------------------------------------------------------------------------- */
+/* Indicador de fortaleza de contraseñas */
+.password-strength {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.password-strength[hidden] {
+  display: none;
+}
+.password-strength-bar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.password-strength-bar span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--border-color);
+  transition: background-color 0.15s ease;
+}
+.password-strength[data-level="0"] .password-strength-bar span.on { background-color: var(--danger); }
+.password-strength[data-level="1"] .password-strength-bar span.on { background-color: #f97316; }
+.password-strength[data-level="2"] .password-strength-bar span.on { background-color: var(--warning); }
+.password-strength[data-level="3"] .password-strength-bar span.on { background-color: #84cc16; }
+.password-strength[data-level="4"] .password-strength-bar span.on { background-color: var(--success); }
+.password-strength-label strong { color: var(--text-main); }
+.password-strength-issues {
+  margin: 2px 0 0 16px;
+  color: var(--warning);
+}
+.password-field {
+  flex: 1 1 160px;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+}
+.password-field .form-input {
+  width: 100%;
+}
+.form-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* --------------------------------------------------------------------------
+   Turnstile (captcha opcional). min-height reserva el alto del widget para
+   evitar saltos de layout cuando el script lo inyecta; si el backend no tiene
+   claves, el contenedor queda con [hidden] y no ocupa espacio.
+   -------------------------------------------------------------------------- */
+/* Cloudflare Turnstile */
+.turnstile-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+  min-height: 65px;
+}
+.turnstile-container[hidden] {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Selector de estilo de formateo. Toda la tarjeta es clickeable (cursor
+   pointer) y el estado .selected se marca con borde y fondo translúcido, no
+   solo con el radio.
+   -------------------------------------------------------------------------- */
+/* Opciones de estilo de formateo */
+.format-style-option {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.format-style-option:hover {
+  border-color: var(--accent);
+}
+.format-style-option.selected {
+  border-color: var(--accent);
+  background-color: rgba(59, 130, 246, 0.1);
+}
+.format-style-option label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.format-style-option input[type="radio"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.format-style-description {
+  margin: 8px 0 10px 24px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.format-style-example {
+  margin-left: 24px;
+  padding: 10px 12px;
+  background-color: var(--bg-darkest);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* --------------------------------------------------------------------------
+   Utilidades. Clases sueltas para no repetir padding o color en el JS que
+   genera tablas y badges.
+   -------------------------------------------------------------------------- */
+/* Utilidades para administración */
+.btn-sm {
+  padding: 4px 8px;
+  font-size: 11.5px;
+}
+.table-actions {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.badge-success {
+  color: var(--success);
+  font-weight: 600;
+}
+.badge-danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Nota de cierre: no hay bloques @media ni prefers-reduced-motion. Si se
+   agregan animaciones más largas, conviene envolverlas en una consulta de
+   movimiento reducido y sumar :focus-visible a los controles de teclado.
+   -------------------------------------------------------------------------- */

@@ -1,0 +1,4 @@
+**/node_modules
+**/.git
+test
+docker/crear_base_app.sh

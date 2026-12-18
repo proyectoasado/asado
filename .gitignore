@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+api/lib/*.o
+api/lib/*.a
+*.db
+.vscode/
+
+# Configuración local y secretos
+.env
+.env.*
+!.env.example
+
+# Datos persistentes de Docker (bind mounts)
+datos_docker/
+
+# Frontend (Node / Vite)
+node_modules/
+dist/
+frontend/node_modules/
+frontend/dist/
+
+# Trabajo sin conexión: biblioteca y programas compilados.
+ide-c23-offline/lib/*.o

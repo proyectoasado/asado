@@ -1,0 +1,47 @@
+name: Proponer una mejora
+description: Una idea para asado o para una de sus aplicaciones.
+title: "[Propuesta] "
+labels: ["propuesta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por la idea. Para cambios grandes, conversémoslos acá antes de escribir código
+        (ver [`CONTRIBUTING.md`](../blob/main/CONTRIBUTING.md)).
+  - type: dropdown
+    id: parte
+    attributes:
+      label: ¿Sobre qué parte?
+      options:
+        - Plataforma asado
+        - IDE Online C23
+        - Pampero SQL
+        - Administración
+        - Una aplicación nueva
+        - Documentación
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: ¿Qué necesidad resuelve?
+      description: Quién lo necesita (estudiantes, docentes, instituciones) y en qué situación.
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: ¿Qué proponés?
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas que pensaste
+  - type: checkboxes
+    id: aporte
+    attributes:
+      label: Aporte
+      options:
+        - label: Me gustaría implementarlo yo (con el CLA, ver CONTRIBUTING.md).

@@ -1,0 +1,340 @@
+# IDE Online C23 - Fundamentos de Programación
+#
+#   frontend (Nginx)  →  api (Tornado + GCC)  →  db (PostgreSQL)
+#                                             →  redis (sesiones)
+#
+# Solo "frontend" publica un puerto. Los datos persistentes se guardan con
+# bind mounts en ./datos_docker/ (junto a este archivo), fáciles de respaldar
+# y de mover a otro servidor.
+#
+# Uso recomendado: ./start_docker.sh  (crea .env, carpetas y el admin inicial)
+# Administración:  ./gestionar.sh
+
+name: ide-c23
+
+# Cuatro servicios con responsabilidades separadas. Solo "frontend" expone un
+# puerto al host; "api" habla con db/redis por la red interna y con internet
+# únicamente para verificar Turnstile.
+services:
+  # ---------------------------------------------------------------------
+  # PostgreSQL: usuarios, cursos, archivos, códigos de registro y auditoría.
+  # ---------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: c23ide_db
+    restart: unless-stopped
+    environment:
+      # Credenciales inyectadas desde .env. El ":?" obliga a que la
+      # contraseña exista: Compose falla en vez de arrancar con una vacía.
+      POSTGRES_DB: ${POSTGRES_DB:-c23ide}
+      POSTGRES_USER: ${POSTGRES_USER:-c23user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definí POSTGRES_PASSWORD en el archivo .env}
+    volumes:
+      # Bind mount (no volumen nombrado) para que el respaldo sea copiar una
+      # carpeta. Los permisos del host los fija preparar_directorios().
+      - ./datos_docker/postgres:/var/lib/postgresql/data
+    networks:
+      - interna
+    healthcheck:
+      # La API espera "service_healthy": sin esta sonda podría arrancar antes
+      # de que PostgreSQL acepte conexiones.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # ---------------------------------------------------------------------
+  # Valkey (fork libre de Redis, licencia BSD-3; Redis dejó de ser software
+  # libre en la 7.4): almacén de sesiones. El servicio conserva el nombre
+  # "redis" para que REDIS_URL y los scripts no cambien.
+  # ---------------------------------------------------------------------
+  redis:
+    image: valkey/valkey:8.1-alpine
+    container_name: c23ide_redis
+    restart: unless-stopped
+    # Persistencia AOF: las sesiones sobreviven a reinicios.
+    # requirepass protege Redis aunque alguien llegue a la red interna.
+    # appendonly yes conserva las sesiones tras un reinicio; --save "" evita
+    # snapshots RDB redundantes. maxmemory + volatile-ttl descartan primero
+    # las claves con TTL (sesiones) si se llena la memoria.
+    command:
+      - sh
+      - -c
+      - exec valkey-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --save "" --maxmemory 128mb --maxmemory-policy volatile-ttl
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Definí REDIS_PASSWORD en el archivo .env}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      # Persistencia AOF en el host. Carpeta nueva: los datos de Redis 7.4 no
+      # son compatibles con Valkey (al migrar solo se pierden las sesiones).
+      - ./datos_docker/valkey:/data
+    networks:
+      - interna
+    healthcheck:
+      # valkey-cli toma la contraseña de REDISCLI_AUTH (definida arriba).
+      test: ["CMD-SHELL", "valkey-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  # ---------------------------------------------------------------------
+  # API Tornado + GCC 14. Corre como root solo para poder cambiar de UID a
+  # un usuario sin privilegios por alumno (sandbox de compilación/ejecución).
+  # ---------------------------------------------------------------------
+  api:
+    build:
+      context: ./api
+    image: ide-c23-api
+    container_name: c23ide_api
+    restart: unless-stopped
+    # Configuración en tiempo de ejecución (Turnstile, COOKIE_SECRET, límites,
+    # etc.). No se copia a la imagen.
+    env_file:
+      - .env
+    environment:
+      # URLs internas: los nombres "db" y "redis" resuelven por DNS de Docker.
+      # La contraseña se interpola desde .env.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-c23user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-c23ide}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      PORT: 8080
+      PORT_AUTO_INCREMENT: "false"
+      # La API solo recibe tráfico a través del Nginx del frontend, que fija
+      # X-Real-IP con la IP real del cliente.
+      TRUST_PROXY_HEADERS: "true"
+      # Gateway de apps: backends propios en la red interna.
+      PAMPERO_SQL_API_URL: http://pampero-sql-api:3000
+      VISUALIZADOR_AE_API_URL: http://visualizador-ae-api:3000
+    # "expose" publica el puerto solo dentro de las redes de Docker; no hay
+    # mapeo al host, así que la API no es accesible directamente desde fuera.
+    expose:
+      - "8080"
+    # La API está en "interna" (db/redis) y en "web" (Nginx). Es el único
+    # puente entre ambas redes.
+    networks:
+      - interna
+      - web
+    # No arrancar hasta que PostgreSQL y Redis estén sanos.
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Endurecimiento. El proceso principal corre como root solo para poder
+    # ejecutar cada programa con un UID sin privilegios propio del usuario.
+    # Endurecimiento del contenedor: impide ganar privilegios vía setuid y
+    # elimina todas las capacidades salvo las mínimas para el sandbox.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      # Capacidades imprescindibles para crear el sandbox por usuario:
+      - CHOWN         # Asignar el directorio temporal al UID del sandbox
+      - SETUID        # Ejecutar GCC y los programas con otro UID
+      - SETGID
+      - DAC_OVERRIDE  # Limpiar directorios temporales del sandbox
+      - FOWNER
+      - KILL          # Detener programas que corren con otro UID
+    # Techo de procesos del contenedor (API + compilaciones + programas). Cada
+    # programa tiene además su propio máximo (RUN_MAX_PROCESSES por usuario).
+    pids_limit: ${API_PIDS_LIMIT:-4096}
+    # CPU y memoria del contenedor de la API (que incluye los programas de los
+    # alumnos). 0 = sin límite. Ejemplo para un servidor de 4 vCPU y 8 GB:
+    # API_CPUS=3 y API_MEMORY_LIMIT=6g (dejan lugar a PostgreSQL y Redis).
+    # Si se llega al límite de memoria, el kernel mata primero los programas
+    # de los alumnos (oom_score_adj=1000), no la API.
+    cpus: ${API_CPUS:-0}
+    mem_limit: ${API_MEMORY_LIMIT:-0}
+    tmpfs:
+      # "exec" es necesario: los programas compilados se ejecutan desde /tmp.
+      # /tmp en memoria y con "exec" porque allí se compilan y ejecutan los
+      # programas. mode=1777 replica el comportamiento de /tmp (sticky bit).
+      # Cuenta como memoria del contenedor.
+      - /tmp:size=${API_TMP_SIZE:-512m},mode=1777,exec
+
+  # ---------------------------------------------------------------------
+  # Pampero SQL (apps/pampero-sql, de Jorge Insfran). La API de asado le
+  # reenvía las peticiones con la identidad firmada (docs/GATEWAY_APPS.md).
+  # ---------------------------------------------------------------------
+  # PostgreSQL de práctica con la base pampero: los estudiantes ejecutan SQL
+  # acá, con un rol de solo lectura. En su propia red, sin acceso a los datos
+  # de asado; los datos viven en memoria y se cargan de cero en cada arranque.
+  sqllab-pg:
+    build:
+      context: ./apps/pampero-sql
+      dockerfile: practica-pg/Dockerfile
+    image: asado-sqllab-pg
+    container_name: c23ide_sqllab_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${SQLLAB_PG_PASSWORD:?Definí SQLLAB_PG_PASSWORD en el archivo .env}
+      PAMPERO_SQL_LECTOR_PASSWORD: ${PAMPERO_SQL_LECTOR_PASSWORD:?Definí PAMPERO_SQL_LECTOR_PASSWORD en el archivo .env}
+    tmpfs:
+      - /var/lib/postgresql/data:size=256m
+    networks:
+      - practica
+    healthcheck:
+      test: ["CMD", "pampero-listo"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    mem_limit: ${SQLLAB_PG_MEMORY_LIMIT:-512m}
+    security_opt:
+      - no-new-privileges:true
+
+  # Crea (si falta) la base propia de Pampero SQL, pampero_sql_app, con su rol,
+  # en el PostgreSQL de asado. Corre una vez en cada arranque y termina.
+  pampero-sql-init:
+    image: postgres:16-alpine
+    container_name: c23ide_pampero_sql_init
+    restart: "no"
+    entrypoint: ["sh", "/init/crear_base_app.sh"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-c23ide}
+      POSTGRES_USER: ${POSTGRES_USER:-c23user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PAMPERO_SQL_APP_DB_PASSWORD: ${PAMPERO_SQL_APP_DB_PASSWORD:?Definí PAMPERO_SQL_APP_DB_PASSWORD en el archivo .env}
+    volumes:
+      - ./apps/pampero-sql/docker/crear_base_app.sh:/init/crear_base_app.sh:ro
+    networks:
+      - interna
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Backend de Pampero SQL (Node): solo en redes internas, sin puertos.
+  pampero-sql-api:
+    build:
+      context: ./apps/pampero-sql
+    image: asado-pampero-sql-api
+    container_name: c23ide_pampero_sql_api
+    restart: unless-stopped
+    environment:
+      APP_GATEWAY_SECRET: ${APP_GATEWAY_SECRET:?Definí APP_GATEWAY_SECRET en el archivo .env}
+      POSTGRES_HOST: sqllab-pg
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: pampero
+      POSTGRES_USER: pampero_lector
+      POSTGRES_PASSWORD: ${PAMPERO_SQL_LECTOR_PASSWORD}
+      POSTGRES_SSL: "false"
+      POSTGRES_POOL_MAX: ${PAMPERO_SQL_POOL_MAX:-10}
+      READ_ONLY_MODE: "true"
+      QUERY_TIMEOUT_MS: ${PAMPERO_SQL_QUERY_TIMEOUT_MS:-15000}
+      MAX_RESULT_ROWS: ${PAMPERO_SQL_MAX_RESULT_ROWS:-500}
+      PAMPERO_SQL_APP_DATABASE_URL: postgresql://pampero_sql_app:${PAMPERO_SQL_APP_DB_PASSWORD}@db:5432/pampero_sql_app?sslmode=disable
+    expose:
+      - "3000"
+    networks:
+      - interna
+      - practica
+    depends_on:
+      sqllab-pg:
+        condition: service_healthy
+      pampero-sql-init:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: ${PAMPERO_SQL_MEMORY_LIMIT:-512m}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # ---------------------------------------------------------------------
+  # Visualizador Algoritmos y Estructuras (apps/visualizador-ae).
+  # ---------------------------------------------------------------------
+  # Crea (si falta) la base propia visualizador_ae_app en el PostgreSQL de
+  # asado. Corre una vez en cada arranque y termina.
+  visualizador-ae-init:
+    image: postgres:16-alpine
+    container_name: c23ide_visualizador_ae_init
+    restart: "no"
+    entrypoint: ["sh", "/init/crear_base_app.sh"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-c23ide}
+      POSTGRES_USER: ${POSTGRES_USER:-c23user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      VISUALIZADOR_AE_APP_DB_PASSWORD: ${VISUALIZADOR_AE_APP_DB_PASSWORD:?Definí VISUALIZADOR_AE_APP_DB_PASSWORD en el archivo .env}
+    volumes:
+      - ./apps/visualizador-ae/docker/crear_base_app.sh:/init/crear_base_app.sh:ro
+    networks:
+      - interna
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Backend de Visualizador Algoritmos y Estructuras (Node): solo red interna.
+  visualizador-ae-api:
+    build:
+      context: ./apps/visualizador-ae
+    image: asado-visualizador-ae-api
+    container_name: c23ide_visualizador_ae_api
+    restart: unless-stopped
+    environment:
+      APP_GATEWAY_SECRET: ${APP_GATEWAY_SECRET:?Definí APP_GATEWAY_SECRET en el archivo .env}
+      VISUALIZADOR_AE_APP_DATABASE_URL: postgresql://visualizador_ae_app:${VISUALIZADOR_AE_APP_DB_PASSWORD}@db:5432/visualizador_ae_app?sslmode=disable
+    expose:
+      - "3000"
+    networks:
+      - interna
+    depends_on:
+      visualizador-ae-init:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: ${VISUALIZADOR_AE_MEMORY_LIMIT:-256m}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # ---------------------------------------------------------------------
+  # Nginx sin privilegios: sirve el frontend y hace de proxy hacia la API.
+  # ---------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+    image: ide-c23-frontend
+    container_name: c23ide_frontend
+    restart: unless-stopped
+    ports:
+      # Único puerto publicado. APP_PORT lo elige start_docker.sh si el 8080
+      # está ocupado; APP_BIND=127.0.0.1 lo deja solo para un proxy inverso
+      # en el mismo servidor.
+      - "${APP_BIND:+${APP_BIND}:}${APP_PORT:-8080}:8080"
+    environment:
+      # Proxies de confianza para tomar la IP real (docker-entrypoint.d).
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    networks:
+      - web
+    depends_on:
+      api:
+        condition: service_healthy
+    # Sistema de archivos de solo lectura: Nginx no necesita escribir nada
+    # fuera de los tmpfs declarados abajo.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    # Sin capacidades: el proceso ya corre como usuario sin privilegios y
+    # solo necesita abrir el puerto 8080.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+networks:
+  # Red interna: Docker no le da gateway, así que db/redis no pueden salir a
+  # internet. El frontend tampoco está en ella: solo la API los alcanza.
+  # PostgreSQL y Redis: sin salida a internet ni acceso desde el frontend.
+  interna:
+    internal: true
+  # Red de práctica de Pampero SQL: solo su backend y el PostgreSQL de práctica.
+  practica:
+    internal: true
+  # Red web: Nginx y API. La API conserva salida a internet para validar
+  # Turnstile y para que apt/pip funcionen durante el build (no en runtime).
+  # Nginx ↔ API (la API también necesita salida a internet para Turnstile).
+  web:

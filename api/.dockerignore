@@ -1,0 +1,11 @@
+# Nunca incluir configuración local, secretos ni bases de datos en la imagen
+.env
+.env.*
+*.db
+*.sqlite3
+__pycache__/
+**/__pycache__/
+*.pyc
+lib/*.o
+lib/*.a
+tests/

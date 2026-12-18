@@ -1,0 +1,10 @@
+**/node_modules
+**/.git
+api/public
+api/web.config
+api/.github
+api/test
+asado/test
+pampero
+practica-pg
+docker/crear_base_app.sh

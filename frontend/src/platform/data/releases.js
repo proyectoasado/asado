@@ -1,0 +1,130 @@
+// Historial de versiones público (página /novedades), de toda la plataforma
+// asado y sus apps. Al nombrar una app, siempre con su nombre completo
+// ("el IDE Online C23"), porque hay varias.
+//
+// Es para usuarios: qué incorpora cada versión, sin detalles internos (eso va
+// en CHANGELOG.md). Tono:
+// - Lineal, hacia adelante: cada versión suma sobre la anterior; se cuenta lo
+//   que hay, no lo que se dejó de hacer.
+// - Impersonal y sobrio: describe cambios en la plataforma. No se le habla al
+//   lector (nada de "podés", "tu cuenta", "escribinos") ni se usa tono de
+//   propaganda ("todo listo", "a tu gusto", "sin miedo").
+// - Los créditos y autores de cada app van en "Acerca de", no acá.
+// - Seguridad: se puede decir que algo se mejoró, en términos generales. No
+//   se describe cómo funciona una protección (qué se aísla, cómo se
+//   identifica a alguien, qué tipo de captcha) ni qué fallaba antes: nada que
+//   permita deducir una debilidad. El detalle técnico va en CHANGELOG.md.
+// Al publicar una versión nueva se agrega una entrada al principio del
+// arreglo, con la misma versión que VERSION.
+export const RELEASES = [
+  {
+    version: '0.1.0',
+    date: '2026-12-18',
+    title: 'Primera versión de asado',
+    summary:
+      'Primera versión de asado, una plataforma de aplicaciones para la enseñanza de la programación y ' +
+      'las bases de datos, con una sola cuenta para todas. Incluye tres aplicaciones: el IDE Online C23, ' +
+      'Pampero SQL y el Visualizador Algoritmos y Estructuras.',
+    sections: [
+      {
+        icon: '🏠',
+        title: 'Plataforma asado',
+        items: [
+          'Una sola cuenta da acceso a todas las aplicaciones; cada una se habilita en la cuenta con su código o desde la administración.',
+          'Un único campo en el inicio para los códigos: según el código, habilita una aplicación o suma a un curso.',
+          'En el inicio, la tarjeta de cada aplicación enumera sus funciones principales, y las que admiten invitados tienen su propio ingreso con código de invitado.',
+          'El selector de aplicaciones lleva de una a otra, al inicio o a Soporte; cada aplicación tiene su propia dirección.',
+          'Tema claro u oscuro. "Acerca de" reúne a asado y a todas sus aplicaciones, cada una con su autor.'
+        ]
+      },
+      {
+        icon: '👤',
+        title: 'Cuentas',
+        items: [
+          'Según la configuración de la institución, crear una cuenta puede requerir un código de registro, la confirmación del email, ambas cosas o ninguna.',
+          'Cambio de la propia contraseña desde el menú de usuario, con las condiciones que debe cumplir y una indicación de su fortaleza; al cambiarla se cierran las sesiones abiertas en otros dispositivos.',
+          'Con el envío de mails activado, una contraseña olvidada se restablece con un enlace enviado por mail.',
+          'Verificación anti-bots integrada en la plataforma, sin servicios de terceros.'
+        ]
+      },
+      {
+        icon: '🏫',
+        title: 'Cursos',
+        items: [
+          'Los cursos son de la plataforma: tienen año y período lectivo y valen para todas las aplicaciones.',
+          'Un estudiante puede estar en varios cursos y se suma con el código del curso.',
+          '"Mis cursos" aparece para quienes están en algún curso: muestra los docentes del curso o, para docentes, sus estudiantes con su último ingreso.',
+          'Los docentes pueden restablecer la contraseña de sus estudiantes.'
+        ]
+      },
+      {
+        icon: '💻',
+        title: 'IDE Online C23',
+        items: [
+          'Editor de C con resaltado de sintaxis, chequeo de sintaxis durante la escritura y hasta 5 archivos abiertos en pestañas.',
+          'Formateo automático del código en estilo K&R o Allman (Shift+Alt+F).',
+          'Autoguardado cada 5 segundos, desactivable para guardar a mano (Ctrl+S); sin autoguardado, se puede ejecutar el borrador en pantalla o la última versión guardada.',
+          'Compilación con el estándar C23 y terminal interactiva para los programas que leen datos por teclado, con los errores y advertencias en colores.',
+          'utilidades.h para leer datos con validación, con plantillas de ejemplo y una guía de C23 desde el botón Ayuda.',
+          'Archivos .c y .h en carpetas: creación, renombrado, movimiento arrastrando, eliminación y descarga del proyecto en un ZIP.',
+          'Terminal a la derecha o abajo, y paneles que cambian de tamaño arrastrando la línea que los separa.',
+          'Los estudiantes comparten archivos con los docentes de sus cursos, que los abren en solo lectura y pueden ejecutarlos.',
+          'Acceso de invitado con un código, por tiempo y con una cantidad de ejecuciones.'
+        ]
+      },
+      {
+        icon: '🗄️',
+        title: 'Pampero SQL',
+        items: [
+          'Consultas SQL sobre Pampero, una base de datos de ejemplo en español (una adaptación de Northwind), en PostgreSQL y de solo lectura.',
+          'Panel lateral con las tablas y sus columnas, y autocompletado de tablas, columnas y palabras clave.',
+          'Ctrl+Enter ejecuta la consulta o solo la parte seleccionada; los resultados indican la cantidad de filas y el tiempo, y los errores se muestran con una pista para corregirlos.',
+          'Guías de ejercicios con verificación automática.',
+          'Historial de las últimas consultas, guardado en la cuenta.',
+          'Resultados a la derecha o debajo del editor, paneles de ancho ajustable y tamaño de letra configurable.',
+          'Acceso de invitado con un código y una cantidad de consultas por código.',
+          'Administración propia: registro de consultas y verificaciones, usuarios con la aplicación y códigos de acceso. Los docentes ven la actividad de sus estudiantes y pueden restablecer su contraseña.'
+        ]
+      },
+      {
+        icon: '🧩',
+        title: 'Visualizador Algoritmos y Estructuras',
+        items: [
+          'Listas enlazadas simple, doblemente enlazada y circular simple, con datos enteros o de texto corto.',
+          'Inserción, eliminación, búsqueda y recorrido animados paso a paso, incluido cada cambio de puntero, con velocidades de 0.25x a 2x.',
+          'Ordenamiento de arreglos de enteros por selección, inserción y burbuja, con los índices marcados y contadores de comparaciones e intercambios.',
+          'Visor con zoom y desplazamiento, y descarga del dibujo como imagen PNG o SVG.',
+          'Historial de operaciones con deshacer, rehacer y reproducción.',
+          'Las estructuras se guardan en la cuenta y se pueden importar y exportar en JSON.',
+          'Acceso de invitado con un código y una cantidad de guardados por código.'
+        ]
+      },
+      {
+        icon: '🛟',
+        title: 'Soporte',
+        items: [
+          'Formulario de Soporte para consultas sobre la plataforma y cada aplicación, disponible también sin cuenta.',
+          'Con cuenta, "Mis consultas" lista las consultas enviadas, su estado y las respuestas; con el envío de mails activado, también llegan por correo.'
+        ]
+      },
+      {
+        icon: '⚙️',
+        title: 'Administración',
+        items: [
+          'Cuentas y roles, aplicaciones de cada persona, cursos (con carga por CSV y códigos de curso), códigos de registro, de acceso a aplicaciones y de invitado, bloqueos, soporte y estado del sistema.',
+          'Registros de inicios de sesión, acciones y ejecuciones, con filtros.',
+          'Cada aplicación puede tener su propia administración, a cargo de administradores de la aplicación.'
+        ]
+      },
+      {
+        icon: '🔒',
+        title: 'Seguridad',
+        items: [
+          'Cada programa se ejecuta aislado, con límites de tiempo y memoria.',
+          'Protección contra intentos repetidos de ingreso.',
+          'Cada persona ve solo sus propios datos, salvo lo que comparte con sus docentes.'
+        ]
+      }
+    ]
+  }
+];

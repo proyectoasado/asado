@@ -1,0 +1,535 @@
+/*
+ * Panel de administración (/admin).
+ *
+ * Estilos compartidos por AdminView y los componentes de components/admin/.
+ * Todo cuelga de .admin-view-fullscreen para no chocar con style.css, que
+ * todavía tiene reglas .admin-* del frontend anterior (los mensajes
+ * .admin-message.success/.error se reutilizan tal cual).
+ */
+
+/* ------------------------------------------------------------------ */
+/* Estructura                                                          */
+/* ------------------------------------------------------------------ */
+.admin-view-fullscreen {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+  background-color: var(--bg-darkest);
+  color: var(--text-main);
+  overflow: hidden;
+}
+
+.admin-view-fullscreen .admin-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  background-color: var(--bg-darker);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.admin-view-fullscreen .admin-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-view-fullscreen .admin-brand-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.admin-view-fullscreen .admin-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-right: 10px;
+}
+
+.admin-view-fullscreen .admin-tag {
+  font-size: 11px;
+  background-color: var(--bg-panel);
+  padding: 2px 8px;
+  border-radius: 12px;
+  color: var(--text-muted);
+}
+
+.admin-view-fullscreen .admin-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-view-fullscreen .admin-topbar-right .btn {
+  text-decoration: none;
+}
+
+.admin-view-fullscreen .btn-back-ide {
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.admin-view-fullscreen .admin-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.admin-view-fullscreen .admin-sidebar {
+  width: 250px;
+  flex-shrink: 0;
+  background-color: var(--bg-dark);
+  border-right: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 8px;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.admin-view-fullscreen .admin-sidebar-group {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 14px 14px 6px;
+}
+
+.admin-view-fullscreen .admin-sidebar-group:first-child {
+  padding-top: 4px;
+}
+
+.admin-view-fullscreen .admin-sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-view-fullscreen .sidebar-badge {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background-color: var(--warning);
+  color: #111;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.admin-view-fullscreen .admin-sidebar-item:hover {
+  background-color: var(--bg-panel);
+  color: var(--text-main);
+}
+
+.admin-view-fullscreen .admin-sidebar-item.active {
+  background-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.admin-view-fullscreen .admin-main-content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 24px 32px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Secciones                                                            */
+/* ------------------------------------------------------------------ */
+.admin-view-fullscreen .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-view-fullscreen .section-header h3 {
+  margin: 0;
+}
+
+.admin-view-fullscreen .section-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.admin-view-fullscreen .filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.admin-view-fullscreen .filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.admin-view-fullscreen .form-control {
+  width: 100%;
+  padding: 7px 10px;
+  background-color: var(--bg-darkest);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-main);
+  font-size: 13px;
+  outline: none;
+}
+
+.admin-view-fullscreen .form-control:focus {
+  border-color: var(--accent);
+}
+
+.admin-view-fullscreen .filter-controls .form-control {
+  width: auto;
+  min-width: 140px;
+}
+
+.admin-view-fullscreen .filter-controls .filter-search {
+  min-width: 220px;
+}
+
+.admin-view-fullscreen .form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.admin-view-fullscreen .mb-3 {
+  margin-bottom: 12px;
+}
+
+.admin-view-fullscreen .modal-footer-custom {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.admin-view-fullscreen .admin-message {
+  margin: 8px 0 12px;
+}
+
+.admin-view-fullscreen .text-muted {
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tablas                                                               */
+/* ------------------------------------------------------------------ */
+.admin-view-fullscreen .admin-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.admin-view-fullscreen .admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background-color: var(--bg-darker);
+}
+
+.admin-view-fullscreen .admin-table th,
+.admin-view-fullscreen .admin-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-view-fullscreen .admin-table th {
+  background-color: var(--bg-dark);
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.admin-view-fullscreen .admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-view-fullscreen .admin-table tr.row-clickable {
+  cursor: pointer;
+}
+
+.admin-view-fullscreen .admin-table tr.row-clickable:hover td {
+  background-color: var(--bg-panel);
+}
+
+.admin-view-fullscreen .admin-table .cell-empty {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 28px 12px;
+}
+
+.admin-view-fullscreen .cell-nowrap {
+  white-space: nowrap;
+}
+
+.admin-view-fullscreen .cell-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.admin-view-fullscreen .cell-truncate {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-view-fullscreen .table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Paginación */
+.admin-view-fullscreen .pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin-view-fullscreen .pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-view-fullscreen .pager-controls .form-control {
+  width: auto;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Insignias                                                            */
+/* ------------------------------------------------------------------ */
+.admin-view-fullscreen .role-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-view-fullscreen .role-admin { background: rgba(239, 68, 68, 0.2); color: var(--danger); }
+.admin-view-fullscreen .role-teacher { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+.admin-view-fullscreen .role-student { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+.admin-view-fullscreen .role-guest { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+.admin-view-fullscreen .role-system,
+.admin-view-fullscreen .role-consola { background: var(--bg-panel); color: var(--text-muted); }
+
+.admin-view-fullscreen .status-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-view-fullscreen .status-ok { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+.admin-view-fullscreen .status-error { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+.admin-view-fullscreen .status-warn { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+.admin-view-fullscreen .status-muted { background: var(--bg-panel); color: var(--text-muted); }
+
+.admin-view-fullscreen .guest-code-badge {
+  background: var(--bg-panel);
+  padding: 3px 8px;
+  border-radius: 4px;
+  color: #60a5fa;
+  font-family: var(--font-mono);
+}
+
+/* ------------------------------------------------------------------ */
+/* Cursos                                                               */
+/* ------------------------------------------------------------------ */
+.admin-view-fullscreen .courses-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.admin-view-fullscreen .course-card {
+  background-color: var(--bg-darker);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-view-fullscreen .course-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-view-fullscreen .course-card-header h4 {
+  margin: 0;
+}
+
+.admin-view-fullscreen .course-code {
+  background-color: var(--bg-panel);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.admin-view-fullscreen .teacher-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-panel);
+  border-radius: 12px;
+  padding: 2px 10px;
+  margin: 2px 4px 2px 0;
+  font-size: 12px;
+}
+
+.admin-view-fullscreen .pill-remove {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+}
+
+.admin-view-fullscreen .pill-remove:hover {
+  color: var(--danger);
+}
+
+.admin-view-fullscreen .detail-block {
+  background-color: var(--bg-darker);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.admin-view-fullscreen .detail-block h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.admin-view-fullscreen .inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.admin-view-fullscreen .inline-form .form-control {
+  width: auto;
+  min-width: 220px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Detalle de bitácoras                                                 */
+/* ------------------------------------------------------------------ */
+.admin-view-fullscreen .detail-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 14px;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.admin-view-fullscreen .detail-grid dt {
+  color: var(--text-muted);
+}
+
+.admin-view-fullscreen .detail-grid dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+.admin-view-fullscreen .code-pre {
+  background-color: var(--bg-darkest);
+  border: 1px solid var(--border-color);
+  padding: 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre;
+  color: var(--text-main);
+  margin: 6px 0 14px;
+}
+
+.admin-view-fullscreen .code-pre.code-output {
+  white-space: pre-wrap;
+}
+
+.admin-view-fullscreen .code-pre .line-error { color: var(--danger); }
+.admin-view-fullscreen .code-pre .line-warning { color: var(--warning); }
+.admin-view-fullscreen .code-pre .line-note { color: #22d3ee; }
+
+@media (max-width: 760px) {
+  .admin-view-fullscreen .admin-layout {
+    flex-direction: column;
+  }
+
+  .admin-view-fullscreen .admin-sidebar {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .admin-view-fullscreen .admin-sidebar-group {
+    width: 100%;
+    padding: 6px 8px 2px;
+  }
+
+  .admin-view-fullscreen .admin-sidebar-item {
+    width: auto;
+  }
+
+  .admin-view-fullscreen .admin-main-content {
+    padding: 16px;
+  }
+}

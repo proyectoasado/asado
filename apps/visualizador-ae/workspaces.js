@@ -1,0 +1,427 @@
+'use strict';
+
+// Persistencia de archivos / sesiones del Visualizador Algoritmos y Estructuras.
+// Cada cuenta (o invitado durante su sesión) tiene sus propios workspaces en
+// la base visualizador_ae_app.
+
+const express = require('express');
+
+const WORKSPACES_MAX = 50;
+const RESTORE_MAX = 20;
+const NAME_MAX_LENGTH = 120;
+const MAX_NODES = 200;
+const MAX_HISTORY = 500;
+const TEXT_VALUE_MAX_LENGTH = 6;
+const INT_MIN = -999999999;
+const INT_MAX = 999999999;
+
+const ALLOWED_STRUCTURES = new Set([
+  'singly_linked',
+  'doubly_linked',
+  'circular_singly_linked',
+  'array_sort'
+]);
+
+// Arreglo para algoritmos de ordenamiento: solo enteros y pocos elementos
+// (los algoritmos cuadráticos generan del orden de n² pasos).
+const ARRAY_STRUCTURES = new Set(['array_sort']);
+const MAX_ARRAY_ELEMENTS = 30;
+const SORT_ALGORITHMS = new Set(['selection', 'insertion', 'bubble']);
+const SORT_ORDERS = new Set(['asc', 'desc']);
+
+function validateNodeValue(raw, valueType) {
+  if (valueType === 'int') {
+    if (typeof raw === 'number' && Number.isInteger(raw) && raw >= INT_MIN && raw <= INT_MAX) {
+      return { ok: true, value: raw };
+    }
+    if (typeof raw === 'string' && /^-?\d+$/.test(raw.trim())) {
+      const n = Number(raw.trim());
+      if (Number.isInteger(n) && n >= INT_MIN && n <= INT_MAX) {
+        return { ok: true, value: n };
+      }
+    }
+    return { ok: false, error: 'Cada nodo debe tener un número entero válido.' };
+  }
+  if (typeof raw !== 'string' && !(typeof raw === 'number' && Number.isFinite(raw))) {
+    return { ok: false, error: 'Cada nodo debe tener texto de entre 1 y 6 caracteres.' };
+  }
+  const trimmed = String(raw).trim();
+  if (!trimmed || trimmed.length > TEXT_VALUE_MAX_LENGTH) {
+    return { ok: false, error: 'Cada nodo debe tener texto de entre 1 y 6 caracteres.' };
+  }
+  return { ok: true, value: trimmed };
+}
+
+function sanitizeConfig(raw, structureType) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: 'La configuración de la estructura es inválida.' };
+  }
+  const valueType = raw.valueType === 'text' ? 'text' : (raw.valueType === 'int' ? 'int' : null);
+  if (!valueType) {
+    return { ok: false, error: 'El tipo de dato debe ser "int" o "text".' };
+  }
+  if (ARRAY_STRUCTURES.has(structureType)) {
+    if (valueType !== 'int') {
+      return { ok: false, error: 'El arreglo de ordenamiento admite solo enteros.' };
+    }
+    // Últimas opciones elegidas en el panel (cada ejecución guarda las suyas).
+    return {
+      ok: true,
+      value: {
+        valueType,
+        algorithm: SORT_ALGORITHMS.has(raw.algorithm) ? raw.algorithm : 'selection',
+        earlyExit: raw.earlyExit === undefined ? true : Boolean(raw.earlyExit),
+        order: SORT_ORDERS.has(raw.order) ? raw.order : 'asc'
+      }
+    };
+  }
+  return {
+    ok: true,
+    value: {
+      valueType,
+      hasTail: Boolean(raw.hasTail)
+    }
+  };
+}
+
+function sanitizeNodes(rawNodes, valueType) {
+  if (!Array.isArray(rawNodes)) {
+    return { ok: false, error: 'La lista de nodos debe ser un arreglo.' };
+  }
+  if (rawNodes.length > MAX_NODES) {
+    return { ok: false, error: `La estructura admite como máximo ${MAX_NODES} nodos.` };
+  }
+  const nodes = [];
+  for (let i = 0; i < rawNodes.length; i += 1) {
+    const item = rawNodes[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, error: 'Formato de nodo inválido.' };
+    }
+    const id = typeof item.id === 'string' || typeof item.id === 'number'
+      ? String(item.id).slice(0, 64)
+      : `n_${i + 1}`;
+    const val = validateNodeValue(item.value, valueType);
+    if (!val.ok) return val;
+    nodes.push({ id, value: val.value });
+  }
+  return { ok: true, value: nodes };
+}
+
+function sanitizeState(rawState, valueType) {
+  if (!rawState || typeof rawState !== 'object' || Array.isArray(rawState)) {
+    return { ok: false, error: 'El estado de la estructura es inválido.' };
+  }
+  const nodesRes = sanitizeNodes(rawState.nodes ?? [], valueType);
+  if (!nodesRes.ok) return nodesRes;
+  return { ok: true, value: { nodes: nodesRes.value } };
+}
+
+function sanitizeSnapshot(raw, valueType) {
+  if (raw === undefined || raw === null) return { ok: true, value: [] };
+  const res = sanitizeNodes(raw, valueType);
+  return res;
+}
+
+function sanitizeHistory(rawHistory, valueType) {
+  if (rawHistory === undefined) return { ok: true, value: [] };
+  if (!Array.isArray(rawHistory)) {
+    return { ok: false, error: 'El historial de operaciones debe ser un arreglo.' };
+  }
+  if (rawHistory.length > MAX_HISTORY) {
+    return { ok: false, error: `El historial admite como máximo ${MAX_HISTORY} operaciones.` };
+  }
+  const clean = [];
+  for (const item of rawHistory) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return { ok: false, error: 'Entrada de historial inválida.' };
+    }
+    const op = typeof item.op === 'string' ? item.op.trim().slice(0, 40) : '';
+    const label = typeof item.label === 'string' ? item.label.trim().slice(0, 160) : '';
+    if (!op || !label) {
+      return { ok: false, error: 'Cada operación del historial requiere "op" y "label".' };
+    }
+    const beforeRes = sanitizeSnapshot(item.before, valueType);
+    if (!beforeRes.ok) return beforeRes;
+    const afterRes = sanitizeSnapshot(item.after, valueType);
+    if (!afterRes.ok) return afterRes;
+
+    const params = item.params && typeof item.params === 'object' && !Array.isArray(item.params)
+      ? item.params
+      : {};
+    const cleanParams = {};
+    if (params.index !== undefined && Number.isInteger(Number(params.index))) {
+      cleanParams.index = Number(params.index);
+    }
+    if (params.value !== undefined && params.value !== null && params.value !== '') {
+      const v = validateNodeValue(params.value, valueType);
+      if (v.ok) cleanParams.value = v.value;
+    }
+    // Ejecución de un ordenamiento: algoritmo, corte temprano y sentido.
+    if (SORT_ALGORITHMS.has(params.algorithm)) cleanParams.algorithm = params.algorithm;
+    if (params.earlyExit !== undefined) cleanParams.earlyExit = Boolean(params.earlyExit);
+    if (SORT_ORDERS.has(params.order)) cleanParams.order = params.order;
+
+    clean.push({
+      id: typeof item.id === 'string' || typeof item.id === 'number' ? String(item.id).slice(0, 64) : undefined,
+      op,
+      label,
+      params: cleanParams,
+      before: beforeRes.value,
+      after: afterRes.value,
+      ts: Number.isFinite(Number(item.ts)) ? Number(item.ts) : Date.now()
+    });
+  }
+  return { ok: true, value: clean };
+}
+
+function validateWorkspacePayload(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { ok: false, error: 'Cuerpo de petición inválido.' };
+  }
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  if (!name || name.length > NAME_MAX_LENGTH) {
+    return { ok: false, error: `El nombre debe tener entre 1 y ${NAME_MAX_LENGTH} caracteres.` };
+  }
+  const structureType = typeof body.structure_type === 'string' ? body.structure_type.trim() : '';
+  if (!ALLOWED_STRUCTURES.has(structureType)) {
+    return { ok: false, error: 'Tipo de estructura no soportado.' };
+  }
+  const cfg = sanitizeConfig(body.config, structureType);
+  if (!cfg.ok) return cfg;
+  const st = sanitizeState(body.state ?? { nodes: [] }, cfg.value.valueType);
+  if (!st.ok) return st;
+  if (ARRAY_STRUCTURES.has(structureType) && st.value.nodes.length > MAX_ARRAY_ELEMENTS) {
+    return { ok: false, error: `El arreglo admite como máximo ${MAX_ARRAY_ELEMENTS} elementos.` };
+  }
+  const hist = sanitizeHistory(body.history ?? [], cfg.value.valueType);
+  if (!hist.ok) return hist;
+
+  return {
+    ok: true,
+    value: {
+      name,
+      structure_type: structureType,
+      config: cfg.value,
+      state: st.value,
+      history: hist.value
+    }
+  };
+}
+
+function toSummary(row) {
+  const nodes = Array.isArray(row.state?.nodes) ? row.state.nodes : [];
+  const history = Array.isArray(row.history) ? row.history : [];
+  return {
+    id: Number(row.id),
+    name: row.name,
+    structure_type: row.structure_type,
+    config: row.config,
+    node_count: nodes.length,
+    op_count: history.length,
+    created_at: row.created_at.toISOString(),
+    updated_at: row.updated_at.toISOString()
+  };
+}
+
+function toDetail(row) {
+  return {
+    id: Number(row.id),
+    name: row.name,
+    structure_type: row.structure_type,
+    config: row.config,
+    state: row.state,
+    history: row.history,
+    created_at: row.created_at.toISOString(),
+    updated_at: row.updated_at.toISOString()
+  };
+}
+
+function createWorkspacesRouter(pool) {
+  const router = express.Router();
+
+  router.use((req, res, next) => {
+    if (!req.asado || !req.asado.userId) {
+      return res.status(401).json({ error: 'Se requiere una sesión válida.' });
+    }
+    if (!pool) {
+      return res.status(503).json({ error: 'La persistencia no está disponible en este momento.' });
+    }
+    return next();
+  });
+
+  router.get('/', async (req, res, next) => {
+    try {
+      const { rows } = await pool.query(
+        'SELECT id, name, structure_type, config, state, history, created_at, updated_at '
+          + 'FROM workspaces WHERE user_id = $1 ORDER BY updated_at DESC, id DESC LIMIT $2',
+        [req.asado.userId, WORKSPACES_MAX]
+      );
+      return res.json({ workspaces: rows.map(toSummary) });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.get('/:id', async (req, res, next) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Identificador de archivo inválido.' });
+    }
+    try {
+      const { rows } = await pool.query(
+        'SELECT id, name, structure_type, config, state, history, created_at, updated_at '
+          + 'FROM workspaces WHERE id = $1 AND user_id = $2',
+        [id, req.asado.userId]
+      );
+      if (!rows.length) {
+        return res.status(404).json({ error: 'Archivo no encontrado.' });
+      }
+      return res.json({ workspace: toDetail(rows[0]) });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.post('/', async (req, res, next) => {
+    const parsed = validateWorkspacePayload(req.body);
+    if (!parsed.ok) {
+      return res.status(400).json({ error: parsed.error });
+    }
+    const { name, structure_type, config, state, history } = parsed.value;
+    try {
+      const countRes = await pool.query(
+        'SELECT COUNT(*)::int AS total FROM workspaces WHERE user_id = $1',
+        [req.asado.userId]
+      );
+      if (countRes.rows[0].total >= WORKSPACES_MAX) {
+        return res.status(400).json({ error: `Alcanzaste el límite de ${WORKSPACES_MAX} archivos guardados.` });
+      }
+      const { rows } = await pool.query(
+        'INSERT INTO workspaces (user_id, name, structure_type, config, state, history) '
+          + 'VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb) '
+          + 'RETURNING id, name, structure_type, config, state, history, created_at, updated_at',
+        [req.asado.userId, name, structure_type, JSON.stringify(config), JSON.stringify(state), JSON.stringify(history)]
+      );
+      return res.status(201).json({ workspace: toDetail(rows[0]) });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.put('/:id', async (req, res, next) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Identificador de archivo inválido.' });
+    }
+    const parsed = validateWorkspacePayload(req.body);
+    if (!parsed.ok) {
+      return res.status(400).json({ error: parsed.error });
+    }
+    const { name, structure_type, config, state, history } = parsed.value;
+    try {
+      const { rows } = await pool.query(
+        'UPDATE workspaces SET name = $1, structure_type = $2, config = $3::jsonb, '
+          + 'state = $4::jsonb, history = $5::jsonb, updated_at = now() '
+          + 'WHERE id = $6 AND user_id = $7 '
+          + 'RETURNING id, name, structure_type, config, state, history, created_at, updated_at',
+        [name, structure_type, JSON.stringify(config), JSON.stringify(state), JSON.stringify(history), id, req.asado.userId]
+      );
+      if (!rows.length) {
+        return res.status(404).json({ error: 'Archivo no encontrado.' });
+      }
+      return res.json({ workspace: toDetail(rows[0]) });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.delete('/:id', async (req, res, next) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Identificador de archivo inválido.' });
+    }
+    try {
+      const { rowCount } = await pool.query(
+        'DELETE FROM workspaces WHERE id = $1 AND user_id = $2',
+        [id, req.asado.userId]
+      );
+      if (!rowCount) {
+        return res.status(404).json({ error: 'Archivo no encontrado.' });
+      }
+      return res.json({ status: 'ok' });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  // Restauración de copia local para invitados que vuelven a ingresar con el
+  // mismo código después de purgada su sesión efímera. Solo aplica si la
+  // cuenta invitada aún no tiene archivos.
+  router.post('/restore', async (req, res, next) => {
+    if (!req.asado.guest) {
+      return res.status(403).json({ error: 'La restauración automática es solo para sesiones de invitado.' });
+    }
+    const rawItems = req.body && Array.isArray(req.body.workspaces) ? req.body.workspaces : null;
+    if (!rawItems) {
+      return res.status(400).json({ error: 'Se esperaba un arreglo de archivos para restaurar.' });
+    }
+    const validated = [];
+    for (const item of rawItems.slice(0, RESTORE_MAX)) {
+      const parsed = validateWorkspacePayload(item);
+      if (parsed.ok) validated.push(parsed.value);
+    }
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const countRes = await client.query(
+        'SELECT COUNT(*)::int AS total FROM workspaces WHERE user_id = $1',
+        [req.asado.userId]
+      );
+      if (countRes.rows[0].total > 0) {
+        await client.query('ROLLBACK');
+        const { rows } = await pool.query(
+          'SELECT id, name, structure_type, config, state, history, created_at, updated_at '
+            + 'FROM workspaces WHERE user_id = $1 ORDER BY updated_at DESC, id DESC LIMIT $2',
+          [req.asado.userId, WORKSPACES_MAX]
+        );
+        return res.json({ restored: 0, workspaces: rows.map(toSummary) });
+      }
+      const created = [];
+      for (const item of validated) {
+        const { rows } = await client.query(
+          'INSERT INTO workspaces (user_id, name, structure_type, config, state, history) '
+            + 'VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb) '
+            + 'RETURNING id, name, structure_type, config, state, history, created_at, updated_at',
+          [
+            req.asado.userId,
+            item.name,
+            item.structure_type,
+            JSON.stringify(item.config),
+            JSON.stringify(item.state),
+            JSON.stringify(item.history)
+          ]
+        );
+        created.push(toSummary(rows[0]));
+      }
+      await client.query('COMMIT');
+      return res.json({ restored: created.length, workspaces: created });
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => null);
+      return next(error);
+    } finally {
+      client.release();
+    }
+  });
+
+  return router;
+}
+
+module.exports = {
+  createWorkspacesRouter,
+  validateWorkspacePayload,
+  ALLOWED_STRUCTURES,
+  WORKSPACES_MAX,
+  MAX_NODES,
+  MAX_HISTORY,
+  TEXT_VALUE_MAX_LENGTH
+};
