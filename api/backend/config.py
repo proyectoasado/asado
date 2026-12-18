@@ -11,6 +11,7 @@ sobrescribir cualquier valor.
 
 import os
 import re
+import zoneinfo
 import secrets
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -384,6 +385,18 @@ SMTP_SECURITY = env_str("SMTP_SECURITY", "starttls").lower()
 SMTP_TIMEOUT_SECONDS = env_int("SMTP_TIMEOUT_SECONDS", 15, minimum=1)
 MAIL_FROM = env_str("MAIL_FROM")
 MAIL_FROM_NAME = env_str("MAIL_FROM_NAME", "asado")
+
+# Zona horaria de la plataforma: las fechas se guardan con zona (timestamptz)
+# y se muestran, se filtran por día y vencen (los códigos "hasta el día X")
+# en esta zona. Nombre IANA; inválido, se usa el valor por defecto.
+DEFAULT_TIMEZONE = "America/Argentina/Buenos_Aires"
+TIMEZONE = env_str("TIMEZONE", DEFAULT_TIMEZONE) or DEFAULT_TIMEZONE
+try:
+    TZINFO = zoneinfo.ZoneInfo(TIMEZONE)
+except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+    print(f"[config] TIMEZONE={TIMEZONE!r} inválida; se usa {DEFAULT_TIMEZONE}.")
+    TIMEZONE = DEFAULT_TIMEZONE
+    TZINFO = zoneinfo.ZoneInfo(TIMEZONE)
 
 # Código fuente de la versión que corre en este servidor. La AGPL exige
 # ofrecerlo a quienes usan el servicio por la red: si modificás asado,

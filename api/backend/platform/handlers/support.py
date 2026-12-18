@@ -13,7 +13,7 @@ import datetime
 import ipaddress
 import re
 
-from backend import config, notifications
+from backend import clock, config, notifications
 from backend.database.blocks import BLOCK_KINDS
 from backend.database.support import TICKET_CATEGORIES, TICKET_STATUSES
 from backend.platform.handlers.admin import AdminBaseHandler, describe_user_agent
@@ -210,10 +210,10 @@ def parse_expires(raw: str):
     if not raw:
         return None, None
     try:
-        value = datetime.datetime.fromisoformat(raw[:19])
+        value = clock.local(datetime.datetime.fromisoformat(raw[:19]))
     except ValueError:
         return None, "La fecha de vencimiento no es válida."
-    if value <= datetime.datetime.now():
+    if value <= clock.now():
         return None, "La fecha de vencimiento tiene que ser futura."
     return value, None
 

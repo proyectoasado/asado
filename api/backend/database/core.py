@@ -57,7 +57,11 @@ class DatabaseCore:
             with self._pool_lock:
                 if self._pool is None:
                     from psycopg2.pool import ThreadedConnectionPool
-                    self._pool = ThreadedConnectionPool(1, config.DB_POOL_MAX, self.db_url)
+                    # Cada conexión, en la zona de la plataforma: las fechas
+                    # (timestamptz) llegan y se interpretan en esa zona.
+                    self._pool = ThreadedConnectionPool(
+                        1, config.DB_POOL_MAX, self.db_url,
+                        options=f"-c timezone={config.TIMEZONE}")
         return self._pool
 
     def _pool_slots(self) -> threading.BoundedSemaphore:

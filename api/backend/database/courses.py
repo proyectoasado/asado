@@ -17,6 +17,8 @@ sume solo. Los maneja únicamente el administrador.
 import datetime
 from typing import Dict, List, Optional
 
+from backend import clock
+
 # Períodos lectivos admitidos (la base los valida con un CHECK).
 PERIODS: Dict[str, str] = {
     "anual": "Anual",
@@ -59,7 +61,7 @@ class CourseCodeError(ValueError):
 def period_end(year: int, period: str) -> datetime.datetime:
     """Último instante del período: vencimiento por defecto de sus códigos."""
     month, day = PERIOD_END.get(period, (12, 31))
-    return datetime.datetime(year, month, day, 23, 59, 59)
+    return clock.local(datetime.datetime(year, month, day, 23, 59, 59))
 
 
 def _course(row) -> Dict:
@@ -446,7 +448,7 @@ class CoursesMixin:
             course = _course(cur.fetchone())
             if not active or course["archived"]:
                 raise CourseCodeError("Este código ya no está activo.")
-            if expires_at is not None and expires_at <= datetime.datetime.now():
+            if expires_at is not None and expires_at <= clock.now():
                 raise CourseCodeError("Este código venció.")
             cur.execute("SELECT 1 FROM course_students WHERE course_id = %s AND user_id = %s",
                         (course_id, user_id))

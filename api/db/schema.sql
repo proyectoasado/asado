@@ -29,11 +29,11 @@ CREATE TABLE public.access_blocks (
     value character varying(128) NOT NULL,
     label character varying(128) DEFAULT ''::character varying NOT NULL,
     reason character varying(500) DEFAULT ''::character varying NOT NULL,
-    expires_at timestamp without time zone,
+    expires_at timestamp with time zone,
     created_by integer,
     created_by_username character varying(64) DEFAULT ''::character varying NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    revoked_at timestamp without time zone,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    revoked_at timestamp with time zone,
     revoked_by_username character varying(64),
     CONSTRAINT access_blocks_kind_check CHECK (((kind)::text = ANY ((ARRAY['user'::character varying, 'ip'::character varying, 'device'::character varying])::text[])))
 );
@@ -73,7 +73,7 @@ CREATE TABLE public.action_logs (
     details jsonb,
     ip character varying(64) DEFAULT ''::character varying,
     user_agent character varying(512) DEFAULT ''::character varying,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -107,10 +107,10 @@ CREATE TABLE public.app_access_codes (
     code character varying(64) NOT NULL,
     description character varying(256) DEFAULT ''::character varying NOT NULL,
     active boolean DEFAULT true NOT NULL,
-    expires_at timestamp without time zone,
+    expires_at timestamp with time zone,
     max_uses integer,
     uses integer DEFAULT 0 NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     created_by character varying(64)
 );
 
@@ -158,7 +158,7 @@ CREATE TABLE public.app_activity_logs (
     row_count integer,
     duration_ms integer,
     error text,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
 
@@ -189,7 +189,7 @@ ALTER SEQUENCE public.app_activity_logs_id_seq OWNED BY public.app_activity_logs
 CREATE TABLE public.app_admins (
     app character varying(32) NOT NULL,
     user_id integer NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     created_by character varying(64)
 );
 
@@ -203,7 +203,7 @@ CREATE TABLE public.app_guest_usage (
     guest_code character varying(64) NOT NULL,
     device_id character varying(128) NOT NULL,
     uses integer DEFAULT 0 NOT NULL,
-    updated_at timestamp without time zone DEFAULT LOCALTIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT LOCALTIMESTAMP NOT NULL,
     CONSTRAINT app_guest_usage_uses_check CHECK ((uses >= 0))
 );
 
@@ -218,10 +218,10 @@ CREATE TABLE public.course_codes (
     code character varying(64) NOT NULL,
     description character varying(256) DEFAULT ''::character varying NOT NULL,
     active boolean DEFAULT true NOT NULL,
-    expires_at timestamp without time zone,
+    expires_at timestamp with time zone,
     max_uses integer,
     uses integer DEFAULT 0 NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     created_by character varying(64)
 );
 
@@ -253,7 +253,7 @@ ALTER SEQUENCE public.course_codes_id_seq OWNED BY public.course_codes.id;
 CREATE TABLE public.course_students (
     course_id integer NOT NULL,
     user_id integer NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     course_code_id integer
 );
 
@@ -265,7 +265,7 @@ CREATE TABLE public.course_students (
 CREATE TABLE public.course_teachers (
     course_id integer NOT NULL,
     user_id integer NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -277,10 +277,10 @@ CREATE TABLE public.courses (
     id integer NOT NULL,
     name character varying(128) NOT NULL,
     short_name character varying(32) NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     year smallint NOT NULL,
     period character varying(16) NOT NULL,
-    archived_at timestamp without time zone,
+    archived_at timestamp with time zone,
     CONSTRAINT courses_period_check CHECK (((period)::text = ANY ((ARRAY['anual'::character varying, '1c'::character varying, '2c'::character varying, '1t'::character varying, '2t'::character varying, '3t'::character varying, 'verano'::character varying, 'invierno'::character varying])::text[]))),
     CONSTRAINT courses_year_check CHECK (((year >= 2000) AND (year <= 2100)))
 );
@@ -324,9 +324,9 @@ CREATE TABLE public.email_tokens (
     user_id integer NOT NULL,
     purpose character varying(16) NOT NULL,
     token_hash character(64) NOT NULL,
-    expires_at timestamp without time zone NOT NULL,
-    used_at timestamp without time zone,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    used_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT email_tokens_purpose_check CHECK (((purpose)::text = ANY ((ARRAY['verify'::character varying, 'reset'::character varying])::text[])))
 );
 
@@ -373,8 +373,8 @@ CREATE TABLE public.execution_logs (
     exit_code integer,
     duration_ms integer,
     ip character varying(64) DEFAULT ''::character varying,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    finished_at timestamp without time zone
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    finished_at timestamp with time zone
 );
 
 
@@ -408,8 +408,8 @@ CREATE TABLE public.files (
     path character varying(512) NOT NULL,
     content text DEFAULT ''::text,
     is_folder boolean DEFAULT false,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -442,10 +442,10 @@ CREATE TABLE public.guest_codes (
     code character varying(64) NOT NULL,
     description character varying(256) DEFAULT ''::character varying NOT NULL,
     active boolean DEFAULT true NOT NULL,
-    expires_at timestamp without time zone,
+    expires_at timestamp with time zone,
     max_uses integer DEFAULT 100 NOT NULL,
     used_count integer DEFAULT 0 NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     app character varying(32) DEFAULT 'ide'::character varying NOT NULL
 );
 
@@ -479,7 +479,7 @@ CREATE TABLE public.guest_device_claims (
     guest_code_id integer NOT NULL,
     device_id character varying(128) NOT NULL,
     user_id integer,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -514,7 +514,7 @@ CREATE TABLE public.login_history (
     ip character varying(64) DEFAULT ''::character varying,
     user_agent character varying(512) DEFAULT ''::character varying,
     success integer DEFAULT 1 NOT NULL,
-    login_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    login_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -552,7 +552,7 @@ CREATE TABLE public.password_reset_audit (
     course_id integer,
     ip character varying(64) DEFAULT ''::character varying,
     user_agent character varying(512) DEFAULT ''::character varying,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -583,7 +583,7 @@ ALTER SEQUENCE public.password_reset_audit_id_seq OWNED BY public.password_reset
 CREATE TABLE public.platform_settings (
     key character varying(64) NOT NULL,
     value jsonb NOT NULL,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_by character varying(64)
 );
 
@@ -597,10 +597,10 @@ CREATE TABLE public.registration_codes (
     code character varying(64) NOT NULL,
     description character varying(256) DEFAULT ''::character varying NOT NULL,
     active boolean DEFAULT true NOT NULL,
-    expires_at timestamp without time zone,
+    expires_at timestamp with time zone,
     max_uses integer,
     uses integer DEFAULT 0 NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -633,7 +633,7 @@ CREATE TABLE public.shared_files (
     student_id integer NOT NULL,
     course_id integer NOT NULL,
     path character varying(512) NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
 );
 
 
@@ -668,7 +668,7 @@ CREATE TABLE public.support_replies (
     admin_username character varying(64) NOT NULL,
     message text NOT NULL,
     delivery character varying(16) NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT support_replies_delivery_check CHECK (((delivery)::text = ANY ((ARRAY['sent'::character varying, 'failed'::character varying, 'manual'::character varying])::text[])))
 );
 
@@ -711,8 +711,8 @@ CREATE TABLE public.support_tickets (
     ip character varying(64) DEFAULT ''::character varying NOT NULL,
     user_agent character varying(512) DEFAULT ''::character varying NOT NULL,
     device_id character varying(128),
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    resolved_at timestamp without time zone,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    resolved_at timestamp with time zone,
     resolved_by_username character varying(64),
     CONSTRAINT support_tickets_category_check CHECK (((category)::text = ANY ((ARRAY['bloqueo'::character varying, 'cuenta'::character varying, 'consulta'::character varying, 'pampero'::character varying, 'visualizador'::character varying, 'otro'::character varying])::text[]))),
     CONSTRAINT support_tickets_status_check CHECK (((status)::text = ANY ((ARRAY['abierto'::character varying, 'resuelto'::character varying])::text[])))
@@ -747,8 +747,8 @@ CREATE TABLE public.user_apps (
     user_id integer NOT NULL,
     app character varying(32) NOT NULL,
     enabled boolean DEFAULT true NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     access_code_id integer
 );
 
@@ -764,7 +764,7 @@ CREATE TABLE public.users (
     password_hash character varying(256) NOT NULL,
     salt character varying(64) NOT NULL,
     role character varying(16) DEFAULT 'student'::character varying NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
     registration_code_id integer,
     email_verified boolean DEFAULT true NOT NULL
 );
@@ -1623,4 +1623,5 @@ INSERT INTO public.dbmate_migrations (version) VALUES
     ('20261207190000'),
     ('20261207210000'),
     ('20261214120000'),
-    ('20261217120000');
+    ('20261217120000'),
+    ('20261218150000');

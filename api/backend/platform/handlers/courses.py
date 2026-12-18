@@ -11,10 +11,9 @@ Cursos de la plataforma asado.
 El curso es un agrupamiento, no un origen de permisos: no habilita apps.
 """
 
-import datetime
 import re
 
-from backend import ratelimit
+from backend import clock, ratelimit
 from backend.database.courses import PERIODS, CourseCodeError, period_end
 from backend.database.registration_codes import registration_code_error
 from backend.platform.enrollment_csv import MAX_CSV_BYTES, enroll_from_csv
@@ -254,7 +253,7 @@ class AdminCourseCodesHandler(AdminBaseHandler):
         # Sin fecha, el código vence al terminar el período del curso.
         if expires is None:
             end = period_end(course["year"], course["period"])
-            if end < datetime.datetime.now():
+            if end < clock.now():
                 self.write_error_json(400, "El período del curso ya terminó: indicá una fecha de vencimiento.")
                 return
             expires = end.isoformat(sep=" ")

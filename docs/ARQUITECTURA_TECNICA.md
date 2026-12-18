@@ -996,6 +996,7 @@ variables del entorno tienen prioridad sobre el archivo.
 | `PUBLIC_BASE_URL` | vacío | URL pública de asado para los enlaces de los mails |
 | `SUPPORT_NOTIFY_EMAIL` | vacío | Recibe un aviso por cada ticket nuevo |
 | `SOURCE_CODE_URL` | vacío | Enlace "Código fuente" del inicio y de "Acerca de" (AGPL) |
+| `TIMEZONE` | `America/Argentina/Buenos_Aires` | Zona horaria de la plataforma (fechas, filtros por día, vencimientos) |
 | `REGISTRATION_CONTACT_EMAIL` | vacío | Email para pedir códigos de registro, en el inicio sin sesión |
 | `EMAIL_VERIFY_HOURS` / `PASSWORD_RESET_MINUTES` | `24` / `60` | Vigencia de los enlaces |
 | `SUPPORT_MAX_TICKETS_PER_HOUR` | `5` | Tickets por IP por hora |

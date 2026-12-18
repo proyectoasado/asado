@@ -3,7 +3,7 @@
   <PublicPage>
     <h1>Novedades y versiones</h1>
     <p class="releases-intro">
-      Qué cambió en cada versión de asado y de sus aplicaciones, como el IDE Online C23.
+      Qué cambió en cada versión de asado y de sus aplicaciones.
       Versión instalada: <strong>{{ FRONTEND_VERSION }}</strong>.
     </p>
 

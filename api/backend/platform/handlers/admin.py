@@ -7,6 +7,7 @@ está en ``backend/apps/ide/handlers/admin.py``.
 import datetime
 import re
 
+from backend import clock
 from backend.database import VALID_ROLES
 from backend.platform.apps import ACCOUNT_APPS, APPS
 from backend.database.registration_codes import registration_code_error
@@ -84,7 +85,7 @@ class CodeLimitsMixin:
             except ValueError:
                 self.write_error_json(400, "La fecha de vencimiento debe tener el formato AAAA-MM-DD.")
                 return None
-            if expires < datetime.date.today():
+            if expires < clock.today():
                 self.write_error_json(400, "La fecha de vencimiento ya pasó.")
                 return None
             # Vale todo el día indicado.

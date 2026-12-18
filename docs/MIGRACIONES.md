@@ -94,6 +94,10 @@ Para deshacer la última migración en desarrollo:
   transforman datos: restaurar un respaldo en una base de prueba y aplicar.
 - **`migrate:down` debe dejar la base como estaba.** Si no se puede revertir
   sin perder datos, que falle con un mensaje claro (como la inicial).
+- **Las fechas son `TIMESTAMPTZ`** (con zona horaria), nunca `TIMESTAMP`.
+  La API conecta con la zona de la plataforma (`TIMEZONE`), así que lo que
+  devuelve la base ya está en esa zona; en Python se compara con
+  `backend.clock.now()`, no con `datetime.now()`.
 - Los usuarios iniciales (admin, demo) no son migraciones: los crea la API
   porque necesitan el hash de contraseñas.
 
