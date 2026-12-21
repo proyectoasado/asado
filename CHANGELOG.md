@@ -20,6 +20,13 @@ en `/novedades` (`frontend/src/platform/data/releases.js`).
   ("á" llegaba como "aá"). xterm enviaba la letra y además el resultado de la composición; el
   filtro está en `frontend/src/apps/ide/utils/teclasTerminal.js`.
 
+### Pampero SQL
+
+- Dependencias del backend actualizadas por avisos de seguridad, solo en nuestro
+  `apps/pampero-sql/api/package-lock.json` (sin tocar el código de websql ni su `package.json`):
+  Express 4.22.3 (con `qs` 6.16.3, `body-parser` 1.20.9, `path-to-regexp` 0.1.13 y `proxy-addr`
+  2.0.8) y `mysql2` 3.27.0. `npm audit` sin hallazgos; las 70 pruebas de websql pasan.
+
 ### Documentación
 
 - `CONTRIBUTING.md`: los pull requests van contra `dev`; cómo es la revisión (aprobación,

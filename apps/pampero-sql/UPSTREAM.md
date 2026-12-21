@@ -39,6 +39,11 @@ Commit "Pampero SQL: parches mínimos sobre websql":
 2. `package.json` y `package-lock.json`: se quitan `mssql` (SQL Server es privativo) y
    `monaco-editor` (el frontend de asado ya lo trae).
 
+Además, `package-lock.json` es nuestro: las dependencias se actualizan ahí, dentro de los rangos de
+`package.json` del upstream (`npm update --package-lock-only` y `npm audit`), en commits aparte.
+Al sincronizar, si hay conflicto en ese archivo, se regenera desde el `package.json` resultante.
+Los PRs automáticos de Dependabot están desactivados: sus alertas se revisan a mano.
+
 Lo que no se usa del upstream queda en el subtree pero no se expone: la interfaz de `public/`
 (asado tiene la suya), `/api/stats` y el registro de consultas (`QUERY_STATS_LOG_PATH=/dev/null`;
 las consultas se registran en el gateway de asado). Las 70 pruebas del upstream corren en
