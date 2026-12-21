@@ -18,6 +18,32 @@
 // arreglo, con la misma versión que VERSION.
 export const RELEASES = [
   {
+    version: '0.1.1',
+    date: '2026-12-21',
+    title: 'Mejoras en la terminal del IDE Online C23',
+    summary:
+      'La terminal del IDE Online C23 muestra y recibe correctamente las tildes y la ñ, y aparece debajo ' +
+      'del editor por defecto.',
+    sections: [
+      {
+        icon: '💻',
+        title: 'IDE Online C23',
+        items: [
+          'Las tildes y la ñ se muestran sin caracteres rotos en la terminal, y al borrarlas durante la entrada de datos se borra el carácter completo.',
+          'Las vocales con tilde escritas con tecla muerta ya no se duplican en Firefox sobre Linux.',
+          'La terminal aparece debajo del editor por defecto; la posición elegida antes se conserva.'
+        ]
+      },
+      {
+        icon: '🗄️',
+        title: 'Pampero SQL',
+        items: [
+          'Mejoras de seguridad.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.0',
     date: '2026-12-18',
     title: 'Primera versión de asado',

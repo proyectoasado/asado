@@ -847,6 +847,52 @@ int main(void) {
         assert "double free" not in out and exit_code == 0, (exit_code, out[-300:])
         print("   [OK] Prompt con %, línea de 600 caracteres y free desde otro módulo sin errores.")
 
+    # 6.2. Tildes y ñ en la consola: una ñ impresa en dos escrituras separadas
+    # (llega partida entre dos lecturas del PTY) no se convierte en "��", y el
+    # borrado en la edición de línea elimina la ñ completa (IUTF8), no un byte.
+    print("\n6.2. Probando tildes y ñ en la consola (salida partida y borrado)...")
+    code_utf8 = """#include <unistd.h>
+#include "utilidades.h"
+
+int main(void) {
+    string nombre = leer_string("Nombre: ");
+    printf("Hola %s (%zu bytes)\\n", nombre, strlen(nombre));
+    printf("Partida: ");
+    fflush(stdout);
+    putchar(0xC3);
+    fflush(stdout);
+    usleep(200000);
+    putchar(0xB1);
+    printf("and\\u00fa\\n");
+    return 0;
+}
+"""
+    http_json("POST", "/api/files", {"path": "utf8.c", "content": code_utf8, "is_folder": False},
+              token=token_u1)
+    async with websockets.connect(ws_uri) as ws:
+        json.loads(await ws.recv())
+        await ws.send(json.dumps({"action": "run", "active_file": "utf8.c",
+                                  "code": code_utf8, "cols": 80, "rows": 24}))
+        out = ""
+        sent = False
+        exit_code = None
+        while exit_code is None:
+            msg = json.loads(await ws.recv())
+            if msg.get("type") == "compile_error":
+                raise AssertionError(f"No compiló: {msg}")
+            if msg.get("type") == "stdout":
+                out += msg.get("data", "")
+                if "Nombre: " in out and not sent:
+                    sent = True
+                    # "Peñ", borrar (DEL, como envía xterm), "a": queda "Pea".
+                    await ws.send(json.dumps({"action": "stdin", "data": "Peñ\x7fa\r"}))
+            elif msg.get("type") == "exit":
+                exit_code = msg.get("code")
+        assert "Hola Pea (3 bytes)" in out, out[-300:]
+        assert "Partida: ñandú" in out, out[-300:]
+        assert "�" not in out and exit_code == 0, (exit_code, out[-300:])
+        print("   [OK] ñ partida entre lecturas y borrado de la ñ sin caracteres rotos.")
+
     # 7. Probar compilación directa de templates/saludo.c (Validar que no haya conflicto 'multiple definition of main')
     print("\n7. Probando compilación de 'templates/saludo.c' (sin conflicto de múltiples main)...")
     saludo_file = http_json("GET", "/api/files/content?path=templates/saludo.c", token=token_u1)["file"]

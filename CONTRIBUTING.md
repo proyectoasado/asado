@@ -34,10 +34,21 @@ Para aceptarlo:
 
 ## Pull requests
 
-1. Rama desde `dev` con un nombre descriptivo.
+1. Hacé un fork y creá una rama desde `dev` con un nombre descriptivo.
 2. `./scripts/pruebas.sh` al 100 % y `npm run build` en `frontend/` sin errores.
 3. Cambios de la base solo como migraciones de dbmate (`docs/MIGRACIONES.md`).
 4. Entrada en `CHANGELOG.md` en la sección "Sin publicar".
-5. Completá la plantilla del pull request (qué cambia, cómo se probó y la lista de control).
+5. Abrí el pull request **contra `dev`** (nunca contra `main`, que solo recibe versiones
+   publicadas) y completá la plantilla (qué cambia, cómo se probó y la lista de control).
 6. Los cambios al código de una app de terceros (por ejemplo `apps/pampero-sql/api/`) se proponen
    primero en su repositorio original (ver su `UPSTREAM.md`).
+
+### Revisión
+
+- Cada pull request necesita la aprobación de quien mantiene el proyecto, y todas las
+  conversaciones de la revisión tienen que quedar resueltas antes de fusionarlo.
+- Si se piden cambios, sumá commits nuevos a la misma rama; no hace falta reescribir el historial.
+  Un commit nuevo después de la aprobación la anula y el PR vuelve a revisarse.
+- Si `dev` avanzó y hay conflictos, traé los cambios con `git merge dev` en tu rama.
+- Los pull requests se fusionan con un commit de merge (sin squash ni rebase), así se conservan tus
+  commits y su firma `Signed-off-by`.

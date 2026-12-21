@@ -7,6 +7,35 @@ de versión (archivo `VERSION`). El esquema de la base se versiona con migracion
 [`docs/MIGRACIONES.md`](docs/MIGRACIONES.md)). Para usuarios, el resumen de cada versión se publica
 en `/novedades` (`frontend/src/platform/data/releases.js`).
 
+## Sin publicar
+
+## 0.1.1 — 2026-12-21
+
+### IDE Online C23
+
+- Consola: tildes y ñ sin caracteres rotos. El PTY se crea con `IUTF8`, así que borrar una ñ o
+  una vocal acentuada al escribir la entrada elimina el carácter completo y no deja medio byte
+  (antes "Peñ", borrar, "a" llegaba al programa como `Pe\xC3a`). La salida se decodifica con un
+  decodificador incremental: un carácter partido entre dos lecturas del PTY ya no se muestra
+  como `��`.
+- Terminal: las vocales con tilde escritas con tecla muerta ya no se duplican en Firefox sobre Linux
+  ("á" llegaba como "aá"). xterm enviaba la letra y además el resultado de la composición; el
+  filtro está en `frontend/src/apps/ide/utils/teclasTerminal.js`.
+- Terminal abajo por defecto (antes a la derecha). Quien ya había elegido una posición la conserva:
+  la preferencia guardada (`c23_layout`) se sigue respetando.
+
+### Pampero SQL
+
+- Dependencias del backend actualizadas por avisos de seguridad, solo en nuestro
+  `apps/pampero-sql/api/package-lock.json` (sin tocar el código de websql ni su `package.json`):
+  Express 4.22.3 (con `qs` 6.16.3, `body-parser` 1.20.9, `path-to-regexp` 0.1.13 y `proxy-addr`
+  2.0.8) y `mysql2` 3.27.0. `npm audit` sin hallazgos; las 70 pruebas de websql pasan.
+
+### Documentación
+
+- `CONTRIBUTING.md`: los pull requests van contra `dev`; cómo es la revisión (aprobación,
+  conversaciones resueltas, merge sin squash ni rebase).
+
 ## 0.1.0 — 2026-12-18
 
 Primera versión pública.

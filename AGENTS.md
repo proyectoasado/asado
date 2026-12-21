@@ -41,7 +41,8 @@ Versionado semántico; sistema, API, frontend y esquema comparten número.
 
 1. Actualizar la versión en los tres lugares (las pruebas fallan si no coinciden):
    `VERSION`, `api/backend/version.py` y `frontend/package.json` (+ `package-lock.json`).
-2. `CHANGELOG.md`: sección `## X.Y.Z — AAAA-MM-DD` con el detalle técnico (interno).
+2. `CHANGELOG.md`: lo acumulado en `## Sin publicar` pasa a la sección `## X.Y.Z — AAAA-MM-DD`
+   con el detalle técnico (interno), y se deja `## Sin publicar` vacía arriba.
 3. `frontend/src/platform/data/releases.js`: entrada nueva **al principio**, para usuarios: qué
    incorpora y qué cambió, sin detalles internos, en tono impersonal y sobrio (sin hablarle al
    lector ni tono promocional; los autores van en "Acerca de"). De seguridad solo se dice que algo
