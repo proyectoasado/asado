@@ -19,6 +19,8 @@ en `/novedades` (`frontend/src/platform/data/releases.js`).
 - Terminal: las vocales con tilde escritas con tecla muerta ya no se duplican en Firefox sobre Linux
   ("á" llegaba como "aá"). xterm enviaba la letra y además el resultado de la composición; el
   filtro está en `frontend/src/apps/ide/utils/teclasTerminal.js`.
+- Terminal abajo por defecto (antes a la derecha). Quien ya había elegido una posición la conserva:
+  la preferencia guardada (`c23_layout`) se sigue respetando.
 
 ### Documentación
 

@@ -74,7 +74,7 @@ La plataforma suma cursos, soporte, acceso de invitados con código y la adminis
    * Entrada y salida en tiempo real sobre WebSockets con pseudo-terminal (PTY).
    * Encabezado con el archivo asociado y el estado de la compilación o ejecución.
    * Contador de errores y advertencias.
-   * Disposición flexible: alternar entre terminal a la derecha o abajo con un clic (`◫`).
+   * Disposición flexible: terminal abajo (por defecto) o a la derecha, alternable con un clic (`◫`).
    * División editor/terminal redimensionable con el mouse, con tamaños mínimos para no ocultar ninguno de los dos paneles.
    * Botones con iconos para **Ctrl+C** (interrumpe el programa en ejecución) y **Limpiar**.
 

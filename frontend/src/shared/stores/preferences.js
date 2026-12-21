@@ -58,8 +58,9 @@ export const usePreferencesStore = defineStore('preferences', () => {
   // Tema claro por defecto; el oscuro se elige desde el menú de usuario.
   const theme = ref(readString(KEYS.theme, 'light') === 'dark' ? 'dark' : 'light');
   // 'right' | 'bottom'. En localStorage se guarda como vertical/horizontal
-  // para mantener compatibilidad con el frontend anterior.
-  const terminalLayout = ref(readString(KEYS.layout, 'vertical') === 'horizontal' ? 'bottom' : 'right');
+  // para mantener compatibilidad con el frontend anterior. Terminal abajo por
+  // defecto; quien ya eligió una posición la conserva.
+  const terminalLayout = ref(readString(KEYS.layout, 'horizontal') === 'vertical' ? 'right' : 'bottom');
   const terminalVisible = ref(readBool(KEYS.terminalVisible, true));
   const syntaxCheckEnabled = ref(readBool(KEYS.syntaxCheck, true));
   const autoSave = ref(readBool(KEYS.autoSave, true));
