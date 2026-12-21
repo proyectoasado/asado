@@ -9,6 +9,8 @@ en `/novedades` (`frontend/src/platform/data/releases.js`).
 
 ## Sin publicar
 
+## 0.1.1 — 2026-12-21
+
 ### IDE Online C23
 
 - Consola: tildes y ñ sin caracteres rotos. El PTY se crea con `IUTF8`, así que borrar una ñ o

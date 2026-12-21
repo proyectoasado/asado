@@ -6,4 +6,4 @@ coincidan. La versión del esquema de la base la dan las migraciones de dbmate
 (api/db/migrations/).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
