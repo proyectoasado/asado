@@ -31,7 +31,7 @@ del navegador se empaqueta con el frontend y se sirve desde el propio servidor.
 | Pampero SQL Runner (websql) | `22c4ae1` | MIT | App Pampero SQL (backend y diseño de la interfaz) |
 | Base de ejemplo Pampero | `d182b67` | MIT | Base de práctica de Pampero SQL |
 | Node.js | 22 | MIT | Backend de Pampero SQL |
-| Express, cors, pg, mysql2, dotenv | 4.22 / 2.8 / 8.19 / 3.18 / 16.6 | MIT (dotenv: BSD-2-Clause) | Backend de Pampero SQL |
+| Express, cors, pg, mysql2, dotenv | 4.22 / 2.8 / 8.19 / 3.27 / 16.6 | MIT (dotenv: BSD-2-Clause) | Backend de Pampero SQL |
 
 Cloudflare Turnstile es **opcional** (`CAPTCHA_PROVIDER=turnstile`) y es un servicio externo no
 libre: por defecto se usa ALTCHA, que no depende de terceros.
