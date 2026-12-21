@@ -112,12 +112,17 @@ def sandbox_ids(user_id: int) -> Optional[Tuple[int, int]]:
     return uid, uid
 
 
+# El módulo termios no define IUTF8 en todas las versiones de Python; si falta,
+# se usa el valor de Linux (asm-generic/termbits.h).
+IUTF8 = getattr(termios, "IUTF8", 0o040000)
+
+
 def enable_utf8_input(fd: int) -> None:
     """Activa IUTF8 en el PTY: el borrado de la edición de línea elimina el
     carácter completo (ñ, á ocupan 2 bytes) y no deja medio carácter."""
     try:
         attrs = termios.tcgetattr(fd)
-        attrs[0] |= termios.IUTF8
+        attrs[0] |= IUTF8
         termios.tcsetattr(fd, termios.TCSANOW, attrs)
     except (termios.error, OSError):
         pass
