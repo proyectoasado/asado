@@ -9,6 +9,17 @@ en `/novedades` (`frontend/src/platform/data/releases.js`).
 
 ## Sin publicar
 
+### IDE Online C23
+
+- Consola: tildes y ñ sin caracteres rotos. El PTY se crea con `IUTF8`, así que borrar una ñ o
+  una vocal acentuada al escribir la entrada elimina el carácter completo y no deja medio byte
+  (antes "Peñ", borrar, "a" llegaba al programa como `Pe\xC3a`). La salida se decodifica con un
+  decodificador incremental: un carácter partido entre dos lecturas del PTY ya no se muestra
+  como `��`.
+- Terminal: las vocales con tilde escritas con tecla muerta ya no se duplican en Firefox sobre Linux
+  ("á" llegaba como "aá"). xterm enviaba la letra y además el resultado de la composición; el
+  filtro está en `frontend/src/apps/ide/utils/teclasTerminal.js`.
+
 ### Documentación
 
 - `CONTRIBUTING.md`: los pull requests van contra `dev`; cómo es la revisión (aprobación,

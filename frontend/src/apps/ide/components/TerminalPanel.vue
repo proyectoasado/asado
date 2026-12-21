@@ -39,6 +39,7 @@
 import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
+import { filtrarTeclaTerminal } from '@/apps/ide/utils/teclasTerminal';
 import { useTerminalStore } from '@/apps/ide/stores/terminal';
 import { usePreferencesStore } from '@/shared/stores/preferences';
 
@@ -130,6 +131,9 @@ function initTerminal() {
 
   term.open(terminalContainer.value);
   handleResize();
+
+  // Tildes con tecla muerta: evita enviar dos veces la letra.
+  term.attachCustomKeyEventHandler((ev) => filtrarTeclaTerminal(ev));
 
   // Enviar teclas a la PTY
   term.onData((data) => {
