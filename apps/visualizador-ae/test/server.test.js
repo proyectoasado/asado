@@ -269,6 +269,70 @@ describe('servidor de Visualizador Algoritmos y Estructuras', () => {
     }).ok, true);
   });
 
+  test('árboles ABB y AVL: sin repetidos, hasta 63 nodos y el AVL balanceado', () => {
+    const tree = (values) => values.map((value, i) => ({ id: `t${i}`, value }));
+    const check = (structureType, nodes, extra = {}) => validateWorkspacePayload({
+      name: 'Árbol',
+      structure_type: structureType,
+      config: { valueType: 'int' },
+      state: { nodes },
+      ...extra
+    });
+    const ok = check('avl', tree([50, 30, 70]), {
+      config: { valueType: 'int', replacement: 'predecessor', hasTail: true },
+      history: [{
+        op: 'remove',
+        label: 'Eliminar: 20',
+        params: { value: 20, replacement: 'predecessor', extra: 'x' },
+        before: tree([50, 30, 20, 70]),
+        after: tree([50, 30, 70])
+      }]
+    });
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.value.config, { valueType: 'int', replacement: 'predecessor' });
+    assert.deepEqual(ok.value.history[0].params, { value: 20, replacement: 'predecessor' });
+    assert.equal(check('bst', [], { config: { valueType: 'text', replacement: 'otro' } }).value.config.replacement, 'successor');
+
+    const range = (n) => Array.from({ length: n }, (_, i) => i);
+    assert.equal(check('bst', tree(range(63))).ok, true);
+    assert.equal(check('bst', tree(range(64))).ok, false);
+    assert.equal(check('bst', tree([5, 3, 5])).ok, false);
+    assert.equal(check('bst', tree([1, 2, 3])).ok, true);
+    assert.equal(check('avl', tree([1, 2, 3])).ok, false);
+    // También se validan los estados guardados en el historial.
+    assert.equal(check('avl', [], {
+      history: [{ op: 'clear', label: 'Vaciar', before: tree([1, 2, 3]), after: [] }]
+    }).ok, false);
+  });
+
+  test('heap y top-k: claves enteras, propiedad de heap y límites', () => {
+    const keys = (values) => values.map((value, i) => ({ id: `h${i}`, value }));
+    const check = (structureType, config, values, history = []) => validateWorkspacePayload({
+      name: 'Heap',
+      structure_type: structureType,
+      config: { valueType: 'int', ...config },
+      state: { nodes: keys(values) },
+      history
+    });
+    const ok = check('heap', { kind: 'max', hasTail: true }, [9, 9, 4], [
+      { op: 'extract', label: 'Extraer máximo: 10', before: keys([10, 9, 4, 9]), after: keys([9, 9, 4]) }
+    ]);
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.value.config, { valueType: 'int', kind: 'max' });
+    assert.equal(check('heap', { kind: 'min' }, [9, 4]).ok, false);
+    assert.equal(check('heap', { kind: 'otro' }, [4, 9]).value.config.kind, 'min');
+    assert.equal(check('heap', { valueType: 'text' }, []).ok, false);
+    const range = (n) => Array.from({ length: n }, (_, i) => i);
+    assert.equal(check('heap', {}, range(31)).ok, true);
+    assert.equal(check('heap', {}, range(32)).ok, false);
+    assert.equal(check('heap', {}, [], [{ op: 'clear', label: 'Vaciar', before: keys([2, 1]), after: [] }]).ok, false);
+
+    // La entrada de top-k no tiene orden.
+    assert.deepEqual(check('top_k', { k: 5, order: 'smallest' }, [9, 1, 5]).value.config, { valueType: 'int', k: 5, order: 'smallest' });
+    assert.deepEqual(check('top_k', { k: 99, order: 'x' }, []).value.config, { valueType: 'int', k: 3, order: 'largest' });
+    assert.equal(check('top_k', {}, range(31)).ok, false);
+  });
+
   test('CRUD de workspaces y aislamiento entre usuarios', async () => {
     const payload = {
       name: 'TP1 Listas',
