@@ -1,7 +1,8 @@
 <template>
-  <section class="panel canvas-panel" :aria-label="kind === 'array' ? 'Visualización del arreglo' : 'Visualización de la lista'">
-    <!-- Herramientas del visor: zoom y descarga. El dibujo no se edita ni
-         tiene elementos con clic: las operaciones se hacen desde el panel. -->
+  <section class="panel canvas-panel" :aria-label="PANEL_LABELS[kind] || PANEL_LABELS.list">
+    <!-- Herramientas del visor: zoom y descarga. El dibujo no se edita (las
+         operaciones se hacen desde el panel); un clic solo cambia qué
+         elemento está destacado, en la vista y en la imagen descargada. -->
     <div class="view-toolbar">
       <div class="zoom-controls" role="group" aria-label="Zoom">
         <button type="button" class="btn btn-secondary btn-xs" title="Alejar (−)" aria-label="Alejar" @click="zoomBy(1 / ZOOM_STEP)">
@@ -15,13 +16,13 @@
           type="button"
           class="btn btn-secondary btn-xs"
           :class="{ 'is-on': autoFit }"
-          title="Ajustar la lista a la vista (0)"
+          title="Ajustar el dibujo a la vista (0)"
           @click="fitView"
         >
           Ajustar
         </button>
       </div>
-      <span class="view-hint">Rueda del mouse: zoom · Arrastrar: mover</span>
+      <span class="view-hint">Rueda: zoom · Arrastrar: mover · Clic en un elemento: destacarlo · Clic afuera: quitar lo destacado</span>
       <div class="export-controls" role="group" aria-label="Descargar imagen">
         <label class="export-colors">
           Colores
@@ -47,7 +48,7 @@
       </span>
     </div>
 
-    <div ref="stageEl" class="canvas-stage" :class="{ dragging }">
+    <div ref="stageEl" class="canvas-stage" :class="{ dragging, 'over-element': overElement }">
       <canvas
         ref="canvasEl"
         class="list-canvas"
@@ -57,7 +58,8 @@
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
-        @pointercancel="onPointerUp"
+        @pointercancel="endDrag"
+        @pointerleave="overElement = false"
         @keydown="onKeyDown"
       />
       <p v-if="!nodes.length && !step.floatingNode && !step.lifted" class="empty-hint">
@@ -103,11 +105,12 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { usePreferencesStore } from '@/shared/stores/preferences';
 import {
   contentBounds,
   drawScene,
+  easeInOut,
   layoutStep,
   lerpLayout,
   makePalette,
@@ -116,9 +119,21 @@ import {
   themePalette
 } from '../utils/listScene';
 import { layoutArrayStep, renderArrayFrame } from '../utils/arrayScene';
+import { elementAt, withSelection } from '../utils/selection';
+import { layoutHeapStep, renderHeapFrame } from '../utils/heapScene';
+import { layoutTreeStep, renderTreeFrame } from '../utils/treeScene';
+
+const PANEL_LABELS = {
+  list: 'Visualización de la lista',
+  array: 'Visualización del arreglo',
+  tree: 'Visualización del árbol',
+  heap: 'Visualización del heap',
+  topk: 'Visualización de top-k'
+};
 
 const props = defineProps({
-  // 'list' (listas enlazadas) o 'array' (ordenamiento).
+  // 'list' (listas enlazadas), 'array' (ordenamiento), 'tree' (árboles),
+  // 'heap' o 'topk'.
   kind: { type: String, default: 'list' },
   step: { type: Object, required: true },
   structureType: { type: String, default: '' },
@@ -198,10 +213,20 @@ const SCENES = {
     layout: (step) => layoutStep(step, { structureType: props.structureType, hasTail: props.hasTail }),
     render: renderFrame
   },
-  array: { layout: (step) => layoutArrayStep(step), render: renderArrayFrame }
+  array: { layout: (step) => layoutArrayStep(step), render: renderArrayFrame },
+  tree: { layout: (step) => layoutTreeStep(step), render: renderTreeFrame },
+  heap: { layout: (step) => layoutHeapStep(step), render: renderHeapFrame },
+  topk: { layout: (step) => layoutHeapStep(step), render: renderHeapFrame }
 };
 const adapter = computed(() => SCENES[props.kind] || SCENES.list);
-const model = computed(() => ({ ...adapter.value.layout(props.step), kind: props.kind }));
+// Elección hecha con un clic: { step, id }, con id null si se tocó afuera.
+// Vale solo para el paso en que se hizo; en los demás se ven sus marcas.
+const selection = shallowRef(null);
+const overElement = ref(false);
+const model = computed(() => {
+  const base = { ...adapter.value.layout(props.step), kind: props.kind };
+  return selection.value?.step === props.step ? withSelection(base, selection.value.id) : base;
+});
 const scene = computed(() => {
   const items = adapter.value.render(null, model.value);
   return { items, content: contentBounds(items), description: model.value.description };
@@ -260,6 +285,22 @@ function applyFit() {
   let s = Math.min(FIT_MAX_SCALE, w / box.w, h / box.h);
   s = Math.max(FIT_MIN_SCALE, s);
   scale.value = s;
+  const focus = model.value.focus;
+  if (focus) {
+    // Dibujo que no entra completo: se sigue su punto de interés (en un
+    // árbol, el nodo actual), sin pasarse de
+    // los bordes del dibujo.
+    const from = fromModel?.focus || focus;
+    const k = fromModel ? easeInOut(progress) : 1;
+    const place = (size, start, length, a, b) => {
+      if (length * s <= size) return (size - length * s) / 2 - start * s;
+      const centered = size / 2 - (a + (b - a) * k) * s;
+      return Math.min(-start * s, Math.max(size - (start + length) * s, centered));
+    };
+    offsetX.value = place(w, box.x, box.w, from.x, focus.x);
+    offsetY.value = place(h, box.y, box.h, from.y, focus.y);
+    return;
+  }
   // Si no entra a lo ancho, se muestra desde head (a la izquierda).
   offsetX.value = box.w * s <= w ? (w - box.w * s) / 2 - box.x * s : -box.x * s;
   offsetY.value = (h - box.h * s) / 2 - box.y * s;
@@ -344,8 +385,26 @@ function onPointerDown(event) {
   dragging.value = true;
 }
 
+function elementUnder(event) {
+  const rect = canvasEl.value.getBoundingClientRect();
+  return elementAt(
+    model.value,
+    (event.clientX - rect.left - offsetX.value) / scale.value,
+    (event.clientY - rect.top - offsetY.value) / scale.value
+  );
+}
+
+// Destaca solo ese elemento; con null, o si ya era el elegido, ninguno.
+function select(id) {
+  const current = selection.value?.step === props.step ? selection.value.id : null;
+  selection.value = { step: props.step, id: id === current ? null : id };
+}
+
 function onPointerMove(event) {
-  if (!dragStart) return;
+  if (!dragStart) {
+    overElement.value = elementUnder(event) !== null;
+    return;
+  }
   const dx = event.clientX - dragStart.x;
   const dy = event.clientY - dragStart.y;
   if (!dragStart.moved && Math.hypot(dx, dy) < 3) return;
@@ -357,6 +416,11 @@ function onPointerMove(event) {
 }
 
 function onPointerUp(event) {
+  if (dragStart && !dragStart.moved) select(elementUnder(event));
+  endDrag(event);
+}
+
+function endDrag(event) {
   if (!dragStart) return;
   if (canvasEl.value.hasPointerCapture(event.pointerId)) {
     canvasEl.value.releasePointerCapture(event.pointerId);
@@ -371,6 +435,7 @@ function onKeyDown(event) {
   if (event.key === '+' || event.key === '=') zoomBy(ZOOM_STEP);
   else if (event.key === '-') zoomBy(1 / ZOOM_STEP);
   else if (event.key === '0') fitView();
+  else if (event.key === 'Escape') select(null);
   else if (moves[event.key]) {
     offsetX.value += moves[event.key][0];
     offsetY.value += moves[event.key][1];
@@ -517,6 +582,10 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background-color: var(--bg-darkest);
   cursor: grab;
+}
+
+.canvas-stage.over-element {
+  cursor: pointer;
 }
 
 .canvas-stage.dragging {

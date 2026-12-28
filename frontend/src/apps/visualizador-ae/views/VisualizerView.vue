@@ -2,7 +2,7 @@
   <div class="vis-page">
     <PlatformHeader
       app-name="Visualizador Algoritmos y Estructuras"
-      :app-subtitle="isArray ? 'Ordenamiento' : 'Listas enlazadas'"
+      :app-subtitle="SUBTITLES[sceneKind]"
     >
       <template #actions>
         <button
@@ -106,6 +106,37 @@
             @operate="handleOperation"
             @change-config="changeSortConfig"
           />
+          <TreePanel
+            v-else-if="isTree"
+            :structure-type="structureType"
+            :value-type="config.valueType"
+            :replacement="config.replacement"
+            :node-count="nodes.length"
+            :error="opError"
+            @operate="handleOperation"
+            @change-structure="changeTreeStructure"
+            @change-value-type="changeTreeValueType"
+            @change-config="changeTreeConfig"
+            @sample="loadSample"
+          />
+          <HeapPanel
+            v-else-if="sceneKind === 'heap'"
+            :kind="config.kind"
+            :count="nodes.length"
+            :error="opError"
+            @operate="handleOperation"
+            @change-kind="changeHeapKind"
+            @sample="loadSample"
+          />
+          <TopKPanel
+            v-else-if="sceneKind === 'topk'"
+            :k="config.k"
+            :order="config.order"
+            :count="nodes.length"
+            :error="opError"
+            @operate="handleOperation"
+            @change-config="changeTopKConfig"
+          />
           <OperationsPanel
             v-else
             :structure-type="structureType"
@@ -121,7 +152,7 @@
           />
 
           <StructureCanvas
-            :kind="isArray ? 'array' : 'list'"
+            :kind="sceneKind"
             :step="currentStep"
             :structure-type="structureType"
             :has-tail="config.hasTail"
@@ -130,7 +161,7 @@
             :playing="playing"
             :speed="speed"
             :file-name="activeName"
-            :empty-hint="isArray ? 'Arreglo vacío. Agregá valores o generá un arreglo desde el panel.' : undefined"
+            :empty-hint="emptyHint"
             :stats="stats"
             @seek="seekStep"
             @toggle-play="togglePlay"
@@ -140,7 +171,7 @@
           <HistoryPanel
             :history="history"
             :can-redo="redoStack.length > 0"
-            :unit="isArray ? 'elementos' : 'nodos'"
+            :unit="UNITS[sceneKind] || 'nodos'"
             @undo="undo"
             @redo="redo"
             @replay-one="replayOne"
@@ -178,6 +209,9 @@ import WorkspacesSidebar from '../components/WorkspacesSidebar.vue';
 import OperationsPanel from '../components/OperationsPanel.vue';
 import StructureCanvas from '../components/StructureCanvas.vue';
 import SortPanel from '../components/SortPanel.vue';
+import TreePanel from '../components/TreePanel.vue';
+import HeapPanel from '../components/HeapPanel.vue';
+import TopKPanel from '../components/TopKPanel.vue';
 import HistoryPanel from '../components/HistoryPanel.vue';
 import { visualizerApi } from '../utils/api';
 import { loadGuestSnapshot, saveGuestSnapshot } from '../utils/guestStorage';
@@ -194,6 +228,27 @@ import {
   normalizeSortConfig,
   runArrayOperation
 } from '../utils/sortingEngine';
+import {
+  buildIdleTreeStep,
+  isBalanced,
+  isTreeStructure,
+  normalizeTreeConfig,
+  rebuildAsAvl,
+  runTreeOperation,
+  sampleTree
+} from '../utils/treeEngine';
+import {
+  HEAP_STRUCTURE,
+  TOPK_STRUCTURE,
+  buildIdleHeapStep,
+  buildIdleTopKStep,
+  normalizeHeapConfig,
+  normalizeTopKConfig,
+  rebuildHeap,
+  runHeapOperation,
+  runTopKOperation,
+  sampleHeap
+} from '../utils/heapEngine';
 
 const authStore = useAuthStore();
 const prefs = usePreferencesStore();
@@ -224,17 +279,44 @@ const saving = ref(false);
 const opError = ref('');
 const statusBanner = ref(null);
 
-// Archivo de ordenamiento (arreglo) o de listas enlazadas.
-const isArray = computed(() => structureType.value === ARRAY_STRUCTURE);
+// Qué se está viendo según el tipo de archivo: define el panel, el dibujo y el
+// motor de las operaciones.
+const SUBTITLES = {
+  list: 'Listas enlazadas', array: 'Ordenamiento', tree: 'Árboles', heap: 'Heap', topk: 'Top-k'
+};
+const UNITS = { array: 'elementos', heap: 'claves', topk: 'claves' };
+const EMPTY_HINTS = {
+  array: 'Arreglo vacío. Agregá valores o generá un arreglo desde el panel.',
+  tree: 'Árbol vacío. Insertá un valor para crear la raíz.',
+  heap: 'Heap vacío. Insertá una clave para empezar.',
+  topk: 'Entrada vacía. Agregá claves o generá una entrada al azar desde el panel.'
+};
+const sceneKind = computed(() => {
+  if (structureType.value === ARRAY_STRUCTURE) return 'array';
+  if (structureType.value === HEAP_STRUCTURE) return 'heap';
+  if (structureType.value === TOPK_STRUCTURE) return 'topk';
+  return isTreeStructure(structureType.value) ? 'tree' : 'list';
+});
+const isArray = computed(() => sceneKind.value === 'array');
+const isTree = computed(() => sceneKind.value === 'tree');
+// Sin valor, el visor muestra el texto de las listas.
+const emptyHint = computed(() => EMPTY_HINTS[sceneKind.value]);
 
 function normalizeConfig(type, cfg) {
   if (type === ARRAY_STRUCTURE) return normalizeSortConfig(cfg);
+  if (isTreeStructure(type)) return normalizeTreeConfig(cfg);
+  if (type === HEAP_STRUCTURE) return normalizeHeapConfig(cfg);
+  if (type === TOPK_STRUCTURE) return normalizeTopKConfig(cfg);
   return { valueType: cfg?.valueType === 'text' ? 'text' : 'int', hasTail: Boolean(cfg?.hasTail) };
 }
 
 // Paso quieto con el estado actual, según el tipo de archivo.
 function idleStep(list = nodes.value) {
-  return isArray.value ? buildIdleArrayStep(list) : buildIdleStep(list, structureType.value, config.value);
+  if (isArray.value) return buildIdleArrayStep(list);
+  if (isTree.value) return buildIdleTreeStep(list, structureType.value);
+  if (sceneKind.value === 'heap') return buildIdleHeapStep(list, config.value);
+  if (sceneKind.value === 'topk') return buildIdleTopKStep(list, config.value);
+  return buildIdleStep(list, structureType.value, config.value);
 }
 
 // Motor de animación
@@ -246,9 +328,11 @@ let animTimer = null;
 
 const currentStep = computed(() => steps.value[stepIndex.value] || idleStep());
 
-// Contadores del ordenamiento en curso (sobre el visor).
+// Contadores del ordenamiento en curso, o los datos que trae el paso
+// (salida de un recorrido, estado del heap), sobre el visor.
 const stats = computed(() => {
   const step = currentStep.value;
+  if (step?.stats) return step.stats;
   if (!isArray.value || !step?.algorithm || !step.counters) return [];
   const out = [{ label: 'Comparaciones', value: step.counters.comparisons }];
   if (step.algorithm === 'insertion') out.push({ label: 'Desplazamientos', value: step.counters.shifts });
@@ -607,25 +691,25 @@ async function importWorkspace(parsed) {
   }
 }
 
-function handleOperation({ op, value, index, size, kind }) {
+// Ejecuta la operación con el motor del tipo de archivo abierto.
+const ENGINES = {
+  list: runOperation, array: runArrayOperation, tree: runTreeOperation, heap: runHeapOperation, topk: runTopKOperation
+};
+
+function execute(list, op, params) {
+  return ENGINES[sceneKind.value]({
+    nodes: list, structureType: structureType.value, config: config.value, op, params
+  });
+}
+
+function handleOperation({ op, value, index, size, kind, order }) {
   opError.value = '';
   const before = cloneNodes(nodes.value);
-  const res = isArray.value
-    ? runArrayOperation({
-      nodes: before,
-      config: config.value,
-      op,
-      params: op === 'sort'
-        ? { algorithm: config.value.algorithm, earlyExit: config.value.earlyExit, order: config.value.order }
-        : { value, index, size, kind }
-    })
-    : runOperation({
-      nodes: before,
-      structureType: structureType.value,
-      config: config.value,
-      op,
-      params: { value, index }
-    });
+  let params = { value, index, size, kind, order };
+  if (op === 'sort') {
+    params = { algorithm: config.value.algorithm, earlyExit: config.value.earlyExit, order: config.value.order };
+  }
+  const res = execute(before, op, params);
   if (!res.ok) {
     opError.value = res.error;
     return;
@@ -656,6 +740,79 @@ function changeSortConfig(patch) {
   dirty.value = true;
   opError.value = '';
   syncGuestBackup();
+}
+
+// Pasar de min-heap a max-heap reordena las claves, y las operaciones del
+// historial dejan de valer.
+function changeHeapKind(kind) {
+  if (config.value.kind === kind) return;
+  if (nodes.value.length > 1 || history.value.length || redoStack.value.length) {
+    const ok = window.confirm(
+      'Al cambiar entre min-heap y max-heap las claves se reordenan y se borra el historial de operaciones. ¿Querés cambiarlo?'
+    );
+    if (!ok) return;
+  }
+  nodes.value = rebuildHeap(nodes.value, kind);
+  history.value = [];
+  redoStack.value = [];
+  config.value = normalizeHeapConfig({ kind });
+  dirty.value = true;
+  opError.value = '';
+  syncGuestBackup();
+  resetIdleView();
+}
+
+function changeTopKConfig(patch) {
+  config.value = normalizeTopKConfig({ ...config.value, ...patch });
+  dirty.value = true;
+  opError.value = '';
+  syncGuestBackup();
+  resetIdleView();
+}
+
+function changeTreeConfig(patch) {
+  config.value = normalizeTreeConfig({ ...config.value, ...patch });
+  dirty.value = true;
+  opError.value = '';
+  syncGuestBackup();
+}
+
+// Las operaciones del historial dependen del tipo de árbol (en un AVL
+// incluyen rotaciones): al cambiarlo se conservan los nodos y el historial
+// empieza de nuevo.
+function changeTreeStructure(nextType) {
+  if (structureType.value === nextType) return;
+  const rebuild = nextType === 'avl' && !isBalanced(nodes.value);
+  if (rebuild || history.value.length || redoStack.value.length) {
+    const ok = window.confirm(
+      `Al cambiar el tipo de árbol se borra el historial de operaciones${
+        rebuild ? ' y los nodos se reordenan para que quede balanceado' : ''
+      }. ¿Querés cambiarlo?`
+    );
+    if (!ok) return;
+  }
+  if (rebuild) nodes.value = rebuildAsAvl(nodes.value);
+  history.value = [];
+  redoStack.value = [];
+  opError.value = '';
+  changeStructure(nextType);
+}
+
+// Enteros y textos se ordenan distinto ("10" va antes que "9"), así que la
+// forma del árbol no se puede conservar.
+function changeTreeValueType(nextValueType) {
+  if (config.value.valueType === nextValueType) return;
+  if (nodes.value.length || history.value.length || redoStack.value.length) {
+    const ok = window.confirm(
+      'Los enteros y los textos se ordenan distinto: para cambiar el tipo de dato hay que vaciar el árbol y su historial. ¿Querés hacerlo?'
+    );
+    if (!ok) return;
+  }
+  nodes.value = [];
+  history.value = [];
+  redoStack.value = [];
+  changeTreeConfig({ valueType: nextValueType });
+  resetIdleView();
 }
 
 function changeStructure(nextType) {
@@ -731,9 +888,13 @@ function toggleTail() {
 
 function loadSample() {
   opError.value = '';
-  const values = config.value.valueType === 'text' ? ['nodoA', 'nodoB', 'nodoC', 'nodoD'] : [10, 25, 42, 7];
+  const listValues = config.value.valueType === 'text' ? ['nodoA', 'nodoB', 'nodoC', 'nodoD'] : [10, 25, 42, 7];
   const before = cloneNodes(nodes.value);
-  const sampleNodes = values.map((v) => ({ id: createNodeId(), value: v }));
+  let sampleNodes;
+  if (isTree.value) sampleNodes = sampleTree(config.value.valueType);
+  else if (sceneKind.value === 'heap') sampleNodes = sampleHeap(config.value.kind);
+  else sampleNodes = listValues.map((v) => ({ id: createNodeId(), value: v }));
+  const values = sampleNodes.map((n) => n.value);
   nodes.value = sampleNodes;
   history.value = [
     ...history.value,
@@ -777,19 +938,11 @@ function redo() {
 
 // Pasos para volver a animar una entrada del historial.
 function replaySteps(entry) {
-  if (isArray.value) {
-    if (entry.op !== 'sort') return [idleStep(entry.after || [])];
-    const res = runArrayOperation({ nodes: entry.before || [], config: config.value, op: 'sort', params: entry.params || {} });
-    return res.ok ? res.steps : [];
-  }
-  if (entry.op === 'sample') return [idleStep(entry.after || [])];
-  const res = runOperation({
-    nodes: entry.before || [],
-    structureType: structureType.value,
-    config: config.value,
-    op: entry.op,
-    params: entry.params || {}
-  });
+  // La edición de un arreglo (o de la entrada de top-k) y los ejemplos no se
+  // repiten: se muestra cómo quedó.
+  const editsArray = (isArray.value && entry.op !== 'sort') || sceneKind.value === 'topk';
+  if (editsArray || entry.op === 'sample') return [idleStep(entry.after || [])];
+  const res = execute(entry.before || [], entry.op, entry.params || {});
   return res.ok && res.steps ? res.steps : [];
 }
 

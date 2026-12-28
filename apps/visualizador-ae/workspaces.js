@@ -19,8 +19,18 @@ const ALLOWED_STRUCTURES = new Set([
   'singly_linked',
   'doubly_linked',
   'circular_singly_linked',
-  'array_sort'
+  'array_sort',
+  'bst',
+  'avl',
+  'heap',
+  'top_k'
 ]);
+
+// Árboles binarios de búsqueda y AVL: los nodos se guardan en preorden, sin
+// repetidos, y al insertarlos en ese orden se reconstruye la misma forma.
+const TREE_STRUCTURES = new Set(['bst', 'avl']);
+const MAX_TREE_NODES = 63;
+const TREE_REPLACEMENTS = new Set(['successor', 'predecessor']);
 
 // Arreglo para algoritmos de ordenamiento: solo enteros y pocos elementos
 // (los algoritmos cuadráticos generan del orden de n² pasos).
@@ -28,6 +38,13 @@ const ARRAY_STRUCTURES = new Set(['array_sort']);
 const MAX_ARRAY_ELEMENTS = 30;
 const SORT_ALGORITHMS = new Set(['selection', 'insertion', 'bubble']);
 const SORT_ORDERS = new Set(['asc', 'desc']);
+
+// Heap (cola de prioridad), guardado como su arreglo, y top-k, que guarda la
+// entrada. Las claves son enteras.
+const HEAP_KINDS = new Set(['min', 'max']);
+const MAX_HEAP_NODES = 31;
+const TOPK_ORDERS = new Set(['largest', 'smallest']);
+const MAX_K = 15;
 
 function validateNodeValue(raw, valueType) {
   if (valueType === 'int') {
@@ -75,6 +92,31 @@ function sanitizeConfig(raw, structureType) {
       }
     };
   }
+  if (structureType === 'heap' || structureType === 'top_k') {
+    if (valueType !== 'int') {
+      return { ok: false, error: 'Las claves del heap tienen que ser enteras.' };
+    }
+    if (structureType === 'heap') {
+      return { ok: true, value: { valueType, kind: HEAP_KINDS.has(raw.kind) ? raw.kind : 'min' } };
+    }
+    return {
+      ok: true,
+      value: {
+        valueType,
+        k: Number.isInteger(raw.k) && raw.k >= 1 && raw.k <= MAX_K ? raw.k : 3,
+        order: TOPK_ORDERS.has(raw.order) ? raw.order : 'largest'
+      }
+    };
+  }
+  if (TREE_STRUCTURES.has(structureType)) {
+    return {
+      ok: true,
+      value: {
+        valueType,
+        replacement: TREE_REPLACEMENTS.has(raw.replacement) ? raw.replacement : 'successor'
+      }
+    };
+  }
   return {
     ok: true,
     value: {
@@ -105,6 +147,53 @@ function sanitizeNodes(rawNodes, valueType) {
     nodes.push({ id, value: val.value });
   }
   return { ok: true, value: nodes };
+}
+
+// Nodos de un árbol (ya saneados): cantidad, sin repetidos y, en un AVL, que
+// la forma que representan esté balanceada. Devuelve el error o null.
+function treeError(nodes, structureType) {
+  if (nodes.length > MAX_TREE_NODES) {
+    return `El árbol admite como máximo ${MAX_TREE_NODES} nodos.`;
+  }
+  const tree = [];
+  for (const { value } of nodes) {
+    const node = { value, left: null, right: null, height: 1 };
+    let curr = tree[0];
+    while (curr) {
+      if (curr.value === value) return 'El árbol no admite valores repetidos.';
+      const side = value < curr.value ? 'left' : 'right';
+      if (!curr[side]) {
+        curr[side] = node;
+        break;
+      }
+      curr = curr[side];
+    }
+    tree.push(node);
+  }
+  if (structureType !== 'avl') return null;
+  // Cada hijo está después que su padre: de atrás para adelante, las alturas
+  // de los hijos ya están calculadas.
+  for (const node of tree.reverse()) {
+    const left = node.left ? node.left.height : 0;
+    const right = node.right ? node.right.height : 0;
+    if (Math.abs(left - right) > 1) return 'El árbol AVL no está balanceado.';
+    node.height = 1 + Math.max(left, right);
+  }
+  return null;
+}
+
+// Claves de un heap (ya saneadas): cantidad y propiedad de heap. Devuelve el
+// error o null.
+function heapError(nodes, kind) {
+  if (nodes.length > MAX_HEAP_NODES) {
+    return `El heap admite como máximo ${MAX_HEAP_NODES} claves.`;
+  }
+  const ok = nodes.every(({ value }, i) => {
+    if (i === 0) return true;
+    const parent = nodes[Math.floor((i - 1) / 2)].value;
+    return kind === 'max' ? parent >= value : parent <= value;
+  });
+  return ok ? null : `El arreglo no cumple la propiedad de ${kind}-heap.`;
 }
 
 function sanitizeState(rawState, valueType) {
@@ -160,6 +249,8 @@ function sanitizeHistory(rawHistory, valueType) {
     if (SORT_ALGORITHMS.has(params.algorithm)) cleanParams.algorithm = params.algorithm;
     if (params.earlyExit !== undefined) cleanParams.earlyExit = Boolean(params.earlyExit);
     if (SORT_ORDERS.has(params.order)) cleanParams.order = params.order;
+    // Eliminación en un árbol: con qué se reemplaza un nodo con dos hijos.
+    if (TREE_REPLACEMENTS.has(params.replacement)) cleanParams.replacement = params.replacement;
 
     clean.push({
       id: typeof item.id === 'string' || typeof item.id === 'number' ? String(item.id).slice(0, 64) : undefined,
@@ -190,11 +281,20 @@ function validateWorkspacePayload(body) {
   if (!cfg.ok) return cfg;
   const st = sanitizeState(body.state ?? { nodes: [] }, cfg.value.valueType);
   if (!st.ok) return st;
-  if (ARRAY_STRUCTURES.has(structureType) && st.value.nodes.length > MAX_ARRAY_ELEMENTS) {
+  if ((ARRAY_STRUCTURES.has(structureType) || structureType === 'top_k') && st.value.nodes.length > MAX_ARRAY_ELEMENTS) {
     return { ok: false, error: `El arreglo admite como máximo ${MAX_ARRAY_ELEMENTS} elementos.` };
   }
   const hist = sanitizeHistory(body.history ?? [], cfg.value.valueType);
   if (!hist.ok) return hist;
+  if (TREE_STRUCTURES.has(structureType) || structureType === 'heap') {
+    const snapshots = [st.value.nodes, ...hist.value.flatMap((h) => [h.before, h.after])];
+    for (const snapshot of snapshots) {
+      const error = structureType === 'heap'
+        ? heapError(snapshot, cfg.value.kind)
+        : treeError(snapshot, structureType);
+      if (error) return { ok: false, error };
+    }
+  }
 
   return {
     ok: true,
