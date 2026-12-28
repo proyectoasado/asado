@@ -25,6 +25,20 @@ en `/novedades` (`frontend/src/platform/data/releases.js`).
 - Top-k (`top_k`), también en un archivo aparte: las k claves mayores (min-heap de tamaño k) o menores
   (max-heap) de una entrada de hasta 30, con k de 1 a 15.
 - El heap se guarda como su arreglo, sin migración; el backend valida la propiedad de heap.
+- Grafos (`graph`), en un tipo de archivo propio: dirigidos o no, con o sin pesos, de hasta 15
+  vértices. Se editan desde el panel y los vértices se acomodan arrastrándolos hacia cualquier lado
+  (la posición se guarda y no cuenta como operación); al soltarlos la vista no cambia mientras todo
+  el dibujo siga visible. Motor en `utils/graphEngine.js` y dibujo en `utils/graphScene.js`.
+- Grafos: BFS, DFS recursivo, camino con menos aristas (BFS) y Dijkstra con búsqueda lineal, animados
+  sobre las listas de adyacencia. BFS distingue descubierto (al encolar) de visitado (al desencolar);
+  el camino y Dijkstra anotan distancia y anterior, y lo reconstruyen desde el destino hacia el
+  origen. La matriz es una vista alternativa. Al elegir un vértice se destacan sus adyacentes y se
+  informa su grado.
+- Un grafo se guarda como sus vértices con la lista de adyacencia de cada uno, sin migración; el
+  backend valida etiquetas, aristas y que en un no dirigido cada una esté en las dos listas.
+- Pseudocódigo de los algoritmos de grafos en `docs/ARQUITECTURA_TECNICA.md`.
+- Historial de operaciones minimizado por defecto; se abre y se cierra desde su título y la elección
+  se recuerda en el navegador. Deshacer y rehacer quedan siempre a la vista.
 - Visor (todas las estructuras): un clic en un elemento destaca solo ese, y un clic afuera (o
   Escape) quita todas las marcas, incluida la del último insertado y el color de los ya ordenados.
   Las descargas en PNG y SVG salen igual que la vista. Vale para el paso que se está viendo
