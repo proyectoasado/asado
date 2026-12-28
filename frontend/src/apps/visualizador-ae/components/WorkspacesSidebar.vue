@@ -54,12 +54,15 @@
         <optgroup label="Heap">
           <option :value="HEAP_STRUCTURE">Heap (cola de prioridad)</option>
         </optgroup>
+        <optgroup label="Grafos">
+          <option :value="GRAPH_STRUCTURE">Grafo (listas de adyacencia)</option>
+        </optgroup>
         <optgroup label="Algoritmos">
           <option :value="ARRAY_STRUCTURE">Arreglo de enteros (ordenamiento)</option>
           <option :value="TOPK_STRUCTURE">Top-k con un heap</option>
         </optgroup>
       </select>
-      <div v-if="!INT_ONLY.includes(newType)" class="new-file-row">
+      <div v-if="!FIXED_VALUE_TYPE.includes(newType)" class="new-file-row">
         <div>
           <label class="field-label" for="new-ws-val">Datos</label>
           <select id="new-ws-val" v-model="newValueType" class="form-input">
@@ -140,6 +143,10 @@
               <template v-else-if="ws.structure_type === TOPK_STRUCTURE">
                 Top-k · k = {{ ws.config?.k }} · {{ ws.node_count }} clave{{ ws.node_count === 1 ? '' : 's' }}
               </template>
+              <template v-else-if="ws.structure_type === GRAPH_STRUCTURE">
+                Grafo · {{ ws.config?.directed ? 'dirigido' : 'no dirigido' }}{{ ws.config?.weighted ? ', ponderado' : '' }} ·
+                {{ ws.node_count }} vértice{{ ws.node_count === 1 ? '' : 's' }}
+              </template>
               <template v-else>
                 {{ shortLabel(ws.structure_type) }} · {{ ws.config?.valueType === 'text' ? 'Texto' : 'Enteros' }} ·
                 {{ ws.config?.hasTail ? 'con tail' : 'sin tail' }} · {{ ws.node_count }} nodo{{ ws.node_count === 1 ? '' : 's' }}
@@ -174,6 +181,7 @@
 import { ref } from 'vue';
 import { STRUCTURE_OPTIONS } from '../utils/linkedListEngine';
 import { ARRAY_STRUCTURE, DEFAULT_SORT_CONFIG } from '../utils/sortingEngine';
+import { DEFAULT_GRAPH_CONFIG, GRAPH_STRUCTURE } from '../utils/graphEngine';
 import { DEFAULT_HEAP_CONFIG, DEFAULT_TOPK_CONFIG, HEAP_STRUCTURE, TOPK_STRUCTURE } from '../utils/heapEngine';
 import { DEFAULT_TREE_CONFIG, TREE_OPTIONS, isTreeStructure } from '../utils/treeEngine';
 
@@ -188,8 +196,8 @@ defineProps({
 
 const emit = defineEmits(['create', 'select', 'save', 'rename', 'remove', 'export', 'import']);
 
-// Tipos que solo admiten enteros: al crearlos no se elige el dato.
-const INT_ONLY = [ARRAY_STRUCTURE, HEAP_STRUCTURE, TOPK_STRUCTURE];
+// Tipos con un solo tipo de dato posible: al crearlos no se elige.
+const FIXED_VALUE_TYPE = [ARRAY_STRUCTURE, HEAP_STRUCTURE, TOPK_STRUCTURE, GRAPH_STRUCTURE];
 
 const openCreate = ref(false);
 const newName = ref('');
@@ -209,6 +217,7 @@ function newConfig() {
   if (newType.value === ARRAY_STRUCTURE) return { ...DEFAULT_SORT_CONFIG };
   if (newType.value === HEAP_STRUCTURE) return { ...DEFAULT_HEAP_CONFIG };
   if (newType.value === TOPK_STRUCTURE) return { ...DEFAULT_TOPK_CONFIG };
+  if (newType.value === GRAPH_STRUCTURE) return { ...DEFAULT_GRAPH_CONFIG };
   if (isTreeStructure(newType.value)) return { ...DEFAULT_TREE_CONFIG, valueType: newValueType.value };
   return { valueType: newValueType.value, hasTail: newHasTail.value };
 }

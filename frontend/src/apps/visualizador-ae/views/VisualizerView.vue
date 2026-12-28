@@ -137,6 +137,18 @@
             @operate="handleOperation"
             @change-config="changeTopKConfig"
           />
+          <GraphPanel
+            v-else-if="sceneKind === 'graph'"
+            :directed="config.directed"
+            :weighted="config.weighted"
+            :view="config.view"
+            :labels="nodes.map((n) => n.value)"
+            :error="opError"
+            @operate="handleOperation"
+            @change-config="changeGraphConfig"
+            @arrange="moveVertices(circlePositions(nodes))"
+            @sample="loadSample"
+          />
           <OperationsPanel
             v-else
             :structure-type="structureType"
@@ -164,6 +176,7 @@
             :empty-hint="emptyHint"
             :stats="stats"
             @seek="seekStep"
+            @move-element="({ id, x, y }) => moveVertices({ [id]: { x, y } })"
             @toggle-play="togglePlay"
             @update:speed="speed = $event"
           />
@@ -212,6 +225,7 @@ import SortPanel from '../components/SortPanel.vue';
 import TreePanel from '../components/TreePanel.vue';
 import HeapPanel from '../components/HeapPanel.vue';
 import TopKPanel from '../components/TopKPanel.vue';
+import GraphPanel from '../components/GraphPanel.vue';
 import HistoryPanel from '../components/HistoryPanel.vue';
 import { visualizerApi } from '../utils/api';
 import { loadGuestSnapshot, saveGuestSnapshot } from '../utils/guestStorage';
@@ -249,6 +263,17 @@ import {
   runTopKOperation,
   sampleHeap
 } from '../utils/heapEngine';
+import {
+  GRAPH_STRUCTURE,
+  buildIdleGraphStep,
+  circlePositions,
+  cloneGraph,
+  convertGraph,
+  edgeCount,
+  normalizeGraphConfig,
+  runGraphOperation,
+  sampleGraph
+} from '../utils/graphEngine';
 
 const authStore = useAuthStore();
 const prefs = usePreferencesStore();
@@ -282,23 +307,31 @@ const statusBanner = ref(null);
 // Qué se está viendo según el tipo de archivo: define el panel, el dibujo y el
 // motor de las operaciones.
 const SUBTITLES = {
-  list: 'Listas enlazadas', array: 'Ordenamiento', tree: 'Árboles', heap: 'Heap', topk: 'Top-k'
+  list: 'Listas enlazadas', array: 'Ordenamiento', tree: 'Árboles', heap: 'Heap', topk: 'Top-k', graph: 'Grafos'
 };
-const UNITS = { array: 'elementos', heap: 'claves', topk: 'claves' };
+const UNITS = { array: 'elementos', heap: 'claves', topk: 'claves', graph: 'vértices' };
 const EMPTY_HINTS = {
   array: 'Arreglo vacío. Agregá valores o generá un arreglo desde el panel.',
   tree: 'Árbol vacío. Insertá un valor para crear la raíz.',
   heap: 'Heap vacío. Insertá una clave para empezar.',
-  topk: 'Entrada vacía. Agregá claves o generá una entrada al azar desde el panel.'
+  topk: 'Entrada vacía. Agregá claves o generá una entrada al azar desde el panel.',
+  graph: 'Grafo vacío. Agregá vértices desde el panel.'
 };
 const sceneKind = computed(() => {
   if (structureType.value === ARRAY_STRUCTURE) return 'array';
   if (structureType.value === HEAP_STRUCTURE) return 'heap';
   if (structureType.value === TOPK_STRUCTURE) return 'topk';
+  if (structureType.value === GRAPH_STRUCTURE) return 'graph';
   return isTreeStructure(structureType.value) ? 'tree' : 'list';
 });
 const isArray = computed(() => sceneKind.value === 'array');
 const isTree = computed(() => sceneKind.value === 'tree');
+
+// Copia de los nodos del archivo abierto. Los vértices de un grafo tienen
+// además su posición y su lista de adyacencia.
+function cloneState(list) {
+  return sceneKind.value === 'graph' ? cloneGraph(list) : cloneNodes(list);
+}
 // Sin valor, el visor muestra el texto de las listas.
 const emptyHint = computed(() => EMPTY_HINTS[sceneKind.value]);
 
@@ -307,6 +340,7 @@ function normalizeConfig(type, cfg) {
   if (isTreeStructure(type)) return normalizeTreeConfig(cfg);
   if (type === HEAP_STRUCTURE) return normalizeHeapConfig(cfg);
   if (type === TOPK_STRUCTURE) return normalizeTopKConfig(cfg);
+  if (type === GRAPH_STRUCTURE) return normalizeGraphConfig(cfg);
   return { valueType: cfg?.valueType === 'text' ? 'text' : 'int', hasTail: Boolean(cfg?.hasTail) };
 }
 
@@ -316,6 +350,7 @@ function idleStep(list = nodes.value) {
   if (isTree.value) return buildIdleTreeStep(list, structureType.value);
   if (sceneKind.value === 'heap') return buildIdleHeapStep(list, config.value);
   if (sceneKind.value === 'topk') return buildIdleTopKStep(list, config.value);
+  if (sceneKind.value === 'graph') return buildIdleGraphStep(list, config.value);
   return buildIdleStep(list, structureType.value, config.value);
 }
 
@@ -411,7 +446,7 @@ function syncGuestBackup() {
         name: activeName.value,
         structure_type: structureType.value,
         config: { ...config.value },
-        state: { nodes: cloneNodes(nodes.value) },
+        state: { nodes: cloneState(nodes.value) },
         history: history.value
       };
     }
@@ -422,7 +457,7 @@ function syncGuestBackup() {
       name: activeName.value,
       structure_type: structureType.value,
       config: { ...config.value },
-      state: { nodes: cloneNodes(nodes.value) },
+      state: { nodes: cloneState(nodes.value) },
       history: history.value
     });
   }
@@ -434,7 +469,7 @@ function applyWorkspaceDetail(ws) {
   activeName.value = ws.name;
   structureType.value = ws.structure_type;
   config.value = normalizeConfig(ws.structure_type, ws.config);
-  nodes.value = cloneNodes(ws.state?.nodes || []);
+  nodes.value = cloneState(ws.state?.nodes || []);
   history.value = Array.isArray(ws.history) ? ws.history : [];
   redoStack.value = [];
   dirty.value = false;
@@ -504,7 +539,7 @@ function buildPayload(nameOverride) {
     name: (nameOverride || activeName.value || 'Lista sin título').trim(),
     structure_type: structureType.value,
     config: { ...config.value },
-    state: { nodes: cloneNodes(nodes.value) },
+    state: { nodes: cloneState(nodes.value) },
     history: history.value
   };
 }
@@ -693,7 +728,8 @@ async function importWorkspace(parsed) {
 
 // Ejecuta la operación con el motor del tipo de archivo abierto.
 const ENGINES = {
-  list: runOperation, array: runArrayOperation, tree: runTreeOperation, heap: runHeapOperation, topk: runTopKOperation
+  list: runOperation, array: runArrayOperation, tree: runTreeOperation, heap: runHeapOperation, topk: runTopKOperation,
+  graph: runGraphOperation
 };
 
 function execute(list, op, params) {
@@ -702,10 +738,10 @@ function execute(list, op, params) {
   });
 }
 
-function handleOperation({ op, value, index, size, kind, order }) {
+function handleOperation({ op, ...input }) {
   opError.value = '';
-  const before = cloneNodes(nodes.value);
-  let params = { value, index, size, kind, order };
+  const before = cloneState(nodes.value);
+  let params = input;
   if (op === 'sort') {
     params = { algorithm: config.value.algorithm, earlyExit: config.value.earlyExit, order: config.value.order };
   }
@@ -715,7 +751,7 @@ function handleOperation({ op, value, index, size, kind, order }) {
     return;
   }
   if (res.mutates) {
-    nodes.value = cloneNodes(res.nodes);
+    nodes.value = cloneState(res.nodes);
     history.value = [
       ...history.value,
       {
@@ -724,7 +760,7 @@ function handleOperation({ op, value, index, size, kind, order }) {
         label: res.label,
         params: res.params || {},
         before,
-        after: cloneNodes(res.nodes),
+        after: cloneState(res.nodes),
         ts: Date.now()
       }
     ];
@@ -760,6 +796,45 @@ function changeHeapKind(kind) {
   opError.value = '';
   syncGuestBackup();
   resetIdleView();
+}
+
+// Cambiar la dirección o los pesos convierte el grafo; el historial es de
+// operaciones del tipo anterior y empieza de nuevo.
+function changeGraphConfig(patch) {
+  const next = normalizeGraphConfig({ ...config.value, ...patch });
+  const { directed, weighted } = config.value;
+  const converts = next.directed !== directed || next.weighted !== weighted;
+  if (!converts && next.view === config.value.view) return;
+  if (converts) {
+    const hasEdges = edgeCount(nodes.value, directed) > 0;
+    const losses = [];
+    if (history.value.length || redoStack.value.length) losses.push('se borra el historial de operaciones');
+    if (hasEdges && directed && !next.directed) losses.push('cada arista pasa a valer en los dos sentidos');
+    if (hasEdges && weighted && !next.weighted) losses.push('se pierden los pesos');
+    if (losses.length && !window.confirm(`Al cambiar el tipo de grafo ${losses.join(' y ')}. ¿Querés cambiarlo?`)) return;
+    nodes.value = convertGraph(nodes.value, next);
+    history.value = [];
+    redoStack.value = [];
+  }
+  config.value = next;
+  dirty.value = true;
+  opError.value = '';
+  syncGuestBackup();
+  resetIdleView();
+}
+
+// Mueve vértices en el dibujo: { id: { x, y } }. La posición no es una
+// operación del grafo: se cambia también en el historial y en los pasos en
+// pantalla, para que deshacer o reproducir no los devuelva a su lugar anterior.
+function moveVertices(positions) {
+  const move = (list) => (list || []).map((n) => (positions[n.id] ? { ...n, ...positions[n.id] } : n));
+  const moveEntry = (entry) => ({ ...entry, before: move(entry.before), after: move(entry.after) });
+  nodes.value = move(nodes.value);
+  history.value = history.value.map(moveEntry);
+  redoStack.value = redoStack.value.map(moveEntry);
+  steps.value = steps.value.map((step) => ({ ...step, nodes: move(step.nodes) }));
+  dirty.value = true;
+  syncGuestBackup();
 }
 
 function changeTopKConfig(patch) {
@@ -889,10 +964,11 @@ function toggleTail() {
 function loadSample() {
   opError.value = '';
   const listValues = config.value.valueType === 'text' ? ['nodoA', 'nodoB', 'nodoC', 'nodoD'] : [10, 25, 42, 7];
-  const before = cloneNodes(nodes.value);
+  const before = cloneState(nodes.value);
   let sampleNodes;
   if (isTree.value) sampleNodes = sampleTree(config.value.valueType);
   else if (sceneKind.value === 'heap') sampleNodes = sampleHeap(config.value.kind);
+  else if (sceneKind.value === 'graph') sampleNodes = sampleGraph(config.value);
   else sampleNodes = listValues.map((v) => ({ id: createNodeId(), value: v }));
   const values = sampleNodes.map((n) => n.value);
   nodes.value = sampleNodes;
@@ -904,7 +980,7 @@ function loadSample() {
       label: `Cargar ejemplo (${values.join(', ')})`,
       params: {},
       before,
-      after: cloneNodes(sampleNodes),
+      after: cloneState(sampleNodes),
       ts: Date.now()
     }
   ];
@@ -919,7 +995,7 @@ function undo() {
   const last = history.value[history.value.length - 1];
   history.value = history.value.slice(0, -1);
   redoStack.value = [...redoStack.value, last];
-  nodes.value = cloneNodes(last.before || []);
+  nodes.value = cloneState(last.before || []);
   dirty.value = true;
   syncGuestBackup();
   resetIdleView();
@@ -930,7 +1006,7 @@ function redo() {
   const next = redoStack.value[redoStack.value.length - 1];
   redoStack.value = redoStack.value.slice(0, -1);
   history.value = [...history.value, next];
-  nodes.value = cloneNodes(next.after || []);
+  nodes.value = cloneState(next.after || []);
   dirty.value = true;
   syncGuestBackup();
   resetIdleView();

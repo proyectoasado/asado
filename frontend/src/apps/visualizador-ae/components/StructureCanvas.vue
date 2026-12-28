@@ -22,7 +22,7 @@
           Ajustar
         </button>
       </div>
-      <span class="view-hint">Rueda: zoom · Arrastrar: mover · Clic en un elemento: destacarlo · Clic afuera: quitar lo destacado</span>
+      <span class="view-hint">{{ hint }}</span>
       <div class="export-controls" role="group" aria-label="Descargar imagen">
         <label class="export-colors">
           Colores
@@ -69,7 +69,7 @@
 
     <!-- Barra de mensaje + controles de reproducción -->
     <div class="playback-bar">
-      <div class="step-message" role="status">{{ step.message }}</div>
+      <div class="step-message" role="status">{{ selectionText || step.message }}</div>
       <div v-if="totalSteps > 1" class="playback-controls">
         <button type="button" class="btn btn-secondary btn-xs" title="Inicio" :disabled="stepIndex === 0" @click="$emit('seek', 0)">
           ⏮
@@ -120,6 +120,8 @@ import {
 } from '../utils/listScene';
 import { layoutArrayStep, renderArrayFrame } from '../utils/arrayScene';
 import { elementAt, withSelection } from '../utils/selection';
+import { clampPosition, vertexInfo } from '../utils/graphEngine';
+import { VERTEX_R, layoutGraphStep, renderGraphFrame, selectVertex, vertexAt } from '../utils/graphScene';
 import { layoutHeapStep, renderHeapFrame } from '../utils/heapScene';
 import { layoutTreeStep, renderTreeFrame } from '../utils/treeScene';
 
@@ -128,12 +130,13 @@ const PANEL_LABELS = {
   array: 'Visualización del arreglo',
   tree: 'Visualización del árbol',
   heap: 'Visualización del heap',
-  topk: 'Visualización de top-k'
+  topk: 'Visualización de top-k',
+  graph: 'Visualización del grafo'
 };
 
 const props = defineProps({
   // 'list' (listas enlazadas), 'array' (ordenamiento), 'tree' (árboles),
-  // 'heap' o 'topk'.
+  // 'heap', 'topk' o 'graph'.
   kind: { type: String, default: 'list' },
   step: { type: Object, required: true },
   structureType: { type: String, default: '' },
@@ -150,7 +153,8 @@ const props = defineProps({
   stats: { type: Array, default: () => [] }
 });
 
-defineEmits(['seek', 'toggle-play', 'update:speed']);
+// move-element: { id, x, y } al soltar un elemento arrastrado (vértices).
+const emit = defineEmits(['seek', 'toggle-play', 'update:speed', 'move-element']);
 
 const prefs = usePreferencesStore();
 
@@ -200,10 +204,15 @@ const offsetY = ref(0);
 // al hacer zoom o mover la vista a mano, y se vuelve a prender con "Ajustar".
 const autoFit = ref(true);
 const dragging = ref(false);
+// Después de acomodar un vértice la vista queda como estaba mientras todo el
+// dibujo siga a la vista, para que no salte al soltarlo.
+let keepView = false;
 let dragStart = null;
 let resizeObserver = null;
 
 const nodes = computed(() => props.step.nodes || []);
+// Vértice que se está arrastrando: { id, x, y }, o null.
+const moving = shallowRef(null);
 // Modelo del paso actual (posiciones, enlaces y punteros) y su dibujo quieto,
 // que es lo que se descarga.
 // Cada tipo de estructura tiene su modelo y su dibujo; la transición solo se
@@ -216,7 +225,16 @@ const SCENES = {
   array: { layout: (step) => layoutArrayStep(step), render: renderArrayFrame },
   tree: { layout: (step) => layoutTreeStep(step), render: renderTreeFrame },
   heap: { layout: (step) => layoutHeapStep(step), render: renderHeapFrame },
-  topk: { layout: (step) => layoutHeapStep(step), render: renderHeapFrame }
+  topk: { layout: (step) => layoutHeapStep(step), render: renderHeapFrame },
+  graph: {
+    layout: (step) => layoutGraphStep(step, moving.value),
+    render: renderGraphFrame,
+    // Al elegir un vértice se destacan también sus adyacentes y se informa su grado.
+    select: selectVertex,
+    describe: vertexInfo,
+    // Elemento que se puede arrastrar en ese punto.
+    grab: vertexAt
+  }
 };
 const adapter = computed(() => SCENES[props.kind] || SCENES.list);
 // Elección hecha con un clic: { step, id }, con id null si se tocó afuera.
@@ -224,9 +242,19 @@ const adapter = computed(() => SCENES[props.kind] || SCENES.list);
 const selection = shallowRef(null);
 const overElement = ref(false);
 const model = computed(() => {
-  const base = { ...adapter.value.layout(props.step), kind: props.kind };
-  return selection.value?.step === props.step ? withSelection(base, selection.value.id) : base;
+  const base = { ...adapter.value.layout(props.step), kind: props.kind, moving: Boolean(moving.value) };
+  if (selection.value?.step !== props.step) return base;
+  return (adapter.value.select || withSelection)(base, selection.value.id);
 });
+// Datos del elemento elegido, en lugar del mensaje del paso.
+const selectionText = computed(() => {
+  const current = selection.value;
+  if (current?.step !== props.step || current.id === null) return '';
+  return adapter.value.describe?.(props.step, current.id) || '';
+});
+const hint = computed(() => (adapter.value.grab
+  ? 'Rueda: zoom · Arrastrar un vértice: moverlo · Clic en un vértice: ver sus adyacentes · Clic afuera: quitar lo destacado'
+  : 'Rueda: zoom · Arrastrar: mover · Clic en un elemento: destacarlo · Clic afuera: quitar lo destacado'));
 const scene = computed(() => {
   const items = adapter.value.render(null, model.value);
   return { items, content: contentBounds(items), description: model.value.description };
@@ -282,6 +310,14 @@ function applyFit() {
   const { w, h } = viewSize();
   if (!w || !h) return;
   const box = lerpLayout(fromModel, model.value, progress);
+  if (keepView) {
+    const left = box.x * scale.value + offsetX.value;
+    const top = box.y * scale.value + offsetY.value;
+    // El margen del encuadre (24) puede quedar afuera.
+    const slack = 24 * scale.value;
+    if (left >= -slack && top >= -slack && left + box.w * scale.value <= w + slack && top + box.h * scale.value <= h + slack) return;
+    keepView = false;
+  }
   let s = Math.min(FIT_MAX_SCALE, w / box.w, h / box.h);
   s = Math.max(FIT_MIN_SCALE, s);
   scale.value = s;
@@ -313,7 +349,8 @@ function render() {
   if (fromModel) {
     progress = Math.min(1, (performance.now() - transitionStart) / transitionMs);
   }
-  if (autoFit.value) applyFit();
+  // Mientras se arrastra un vértice la vista queda quieta bajo el cursor.
+  if (autoFit.value && !moving.value) applyFit();
   const dpr = window.devicePixelRatio || 1;
   const pw = Math.round(w * dpr);
   const ph = Math.round(h * dpr);
@@ -365,6 +402,7 @@ function zoomBy(factor) {
 }
 
 function fitView() {
+  keepView = false;
   autoFit.value = true;
   scheduleRender();
 }
@@ -382,16 +420,28 @@ function onPointerDown(event) {
   if (event.button !== 0) return;
   canvasEl.value.setPointerCapture(event.pointerId);
   dragStart = { x: event.clientX, y: event.clientY, ox: offsetX.value, oy: offsetY.value, moved: false };
+  const point = scenePoint(event);
+  const id = adapter.value.grab?.(model.value, point.x, point.y) ?? null;
+  if (id !== null) {
+    // Distancia del cursor al centro del vértice, para que no salte al moverlo.
+    const node = model.value.nodes[id];
+    dragStart.grabbed = { id, dx: node.x + VERTEX_R - point.x, dy: node.y + VERTEX_R - point.y };
+  }
   dragging.value = true;
 }
 
-function elementUnder(event) {
+// Punto de la escena bajo el cursor.
+function scenePoint(event) {
   const rect = canvasEl.value.getBoundingClientRect();
-  return elementAt(
-    model.value,
-    (event.clientX - rect.left - offsetX.value) / scale.value,
-    (event.clientY - rect.top - offsetY.value) / scale.value
-  );
+  return {
+    x: (event.clientX - rect.left - offsetX.value) / scale.value,
+    y: (event.clientY - rect.top - offsetY.value) / scale.value
+  };
+}
+
+function elementUnder(event) {
+  const { x, y } = scenePoint(event);
+  return elementAt(model.value, x, y);
 }
 
 // Destaca solo ese elemento; con null, o si ya era el elegido, ninguno.
@@ -409,6 +459,12 @@ function onPointerMove(event) {
   const dy = event.clientY - dragStart.y;
   if (!dragStart.moved && Math.hypot(dx, dy) < 3) return;
   dragStart.moved = true;
+  if (dragStart.grabbed) {
+    const { id, dx: gx, dy: gy } = dragStart.grabbed;
+    const point = scenePoint(event);
+    moving.value = { id, ...clampPosition({ x: point.x + gx, y: point.y + gy }) };
+    return;
+  }
   autoFit.value = false;
   offsetX.value = dragStart.ox + dx;
   offsetY.value = dragStart.oy + dy;
@@ -427,6 +483,18 @@ function endDrag(event) {
   }
   dragStart = null;
   dragging.value = false;
+  if (moving.value) dropElement();
+}
+
+// Suelta el vértice: avisa la posición nueva y, cuando el paso ya la tiene,
+// deja de moverlo. Lo que estaba destacado sigue igual.
+async function dropElement() {
+  const kept = selection.value?.step === props.step ? selection.value : null;
+  keepView = true;
+  emit('move-element', { ...moving.value });
+  await nextTick();
+  if (kept) selection.value = { step: props.step, id: kept.id };
+  moving.value = null;
 }
 
 function onKeyDown(event) {
@@ -483,7 +551,10 @@ function downloadSvg() {
 
 // --- Ciclo de vida -----------------------------------------------------------
 
-watch(model, (next, prev) => startTransition(prev));
+// Al arrastrar un vértice el dibujo sigue al cursor, sin transición.
+watch(model, (next, prev) => startTransition(moving.value || prev?.moving ? null : prev));
+// Otro archivo: se encuadra de nuevo.
+watch(() => [props.fileName, props.kind], () => { keepView = false; });
 // El cambio de tema modifica las variables CSS del body: se redibuja después.
 watch(
   () => prefs.theme,
