@@ -180,6 +180,7 @@ const APP_FEATURES = {
     'Listas enlazadas simples, dobles y circulares, animadas paso a paso.',
     'Árboles binarios de búsqueda y AVL, con recorridos y rotaciones.',
     'Heap como cola de prioridad, visto como árbol y como arreglo, y top-k.',
+    'Grafos con listas de adyacencia: BFS, DFS y caminos mínimos con Dijkstra.',
     'Ordenamiento por selección, inserción y burbuja, con contadores.',
     'Reproducción con velocidades de 0.25x a 2x y descarga del dibujo en PNG o SVG.',
     'Estructuras e historial de operaciones guardados en la cuenta.'

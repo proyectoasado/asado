@@ -333,6 +333,46 @@ describe('servidor de Visualizador Algoritmos y Estructuras', () => {
     assert.equal(check('top_k', {}, range(31)).ok, false);
   });
 
+  test('grafo: listas de adyacencia coherentes con el tipo', () => {
+    const vertex = (id, adj = [], extra = {}) => ({ id, value: id.toUpperCase(), x: 10, y: 20, adj, ...extra });
+    const check = (config, nodes, history = []) => validateWorkspacePayload({
+      name: 'Grafo', structure_type: 'graph', config: { valueType: 'text', ...config }, state: { nodes }, history
+    });
+    const pair = [vertex('a', [{ to: 'b', w: 4, extra: 1 }], { x: -120, y: -35 }), vertex('b', [{ to: 'a', w: 4 }], { x: 5000, y: 'x' })];
+    const ok = check({ weighted: true, view: 'matrix' }, pair, [{
+      op: 'addEdge', label: 'Agregar arista A – B (4)', params: { from: 'A', to: 'B', weight: 4, extra: 1 },
+      before: [vertex('a'), vertex('b')], after: pair
+    }]);
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.value.config, { valueType: 'text', directed: false, weighted: true, view: 'matrix' });
+    // Las posiciones pueden ser negativas: el dibujo se extiende para todos lados.
+    assert.deepEqual([ok.value.state.nodes[0].x, ok.value.state.nodes[0].y], [-120, -35]);
+    assert.deepEqual(ok.value.state.nodes[1], { id: 'b', value: 'B', x: 2000, y: 0, adj: [{ to: 'a', w: 4 }] });
+    assert.deepEqual(ok.value.history[0].params, { from: 'A', to: 'B', weight: 4 });
+    assert.deepEqual(ok.value.history[0].after, ok.value.state.nodes);
+    // Sin pesos, todas valen 1.
+    assert.equal(check({}, pair).value.state.nodes[0].adj[0].w, 1);
+
+    const oneWay = [vertex('a', [{ to: 'b', w: 1 }]), vertex('b')];
+    assert.equal(check({ directed: true }, oneWay).ok, true);
+    const invalid = [
+      oneWay,
+      [vertex('a', [{ to: 'z', w: 1 }])],
+      [vertex('a', [{ to: 'a', w: 1 }])],
+      [vertex('a'), vertex('a')],
+      [vertex('a'), vertex('b', [], { value: 'A' })],
+      [vertex('a', [], { value: 'LARGO' })],
+      [vertex('a', null, { adj: 'x' })],
+      [null],
+      Array.from({ length: 16 }, (_, i) => vertex(`v${i}`, [], { value: String(i) }))
+    ];
+    for (const nodes of invalid) assert.equal(check({}, nodes).ok, false);
+    const repeated = [vertex('a', [{ to: 'b', w: 1 }, { to: 'b', w: 1 }]), vertex('b')];
+    assert.equal(check({ directed: true }, repeated).ok, false);
+    assert.equal(check({ directed: true, weighted: true }, [vertex('a', [{ to: 'b', w: 1000 }]), vertex('b')]).ok, false);
+    assert.equal(check({}, [], [{ op: 'clear', label: 'Vaciar', before: oneWay, after: [] }]).ok, false);
+  });
+
   test('CRUD de workspaces y aislamiento entre usuarios', async () => {
     const payload = {
       name: 'TP1 Listas',

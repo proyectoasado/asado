@@ -23,6 +23,8 @@ Explica cómo están construidas la plataforma y sus aplicaciones, qué bibliote
 9. [Configuración por variables de entorno](#9-configuración-por-variables-de-entorno)
 10. [Operación y mantenimiento](#10-operación-y-mantenimiento)
 11. [Checklist de despliegue seguro](#11-checklist-de-despliegue-seguro)
+12. [Apéndice: algoritmos de grafos del Visualizador](#apéndice-algoritmos-de-grafos-del-visualizador)
+13. [Apéndice: glosario](#apéndice-glosario)
 
 ---
 
@@ -1140,6 +1142,160 @@ aleatorios, y los elimina al terminar (`trap`). Requiere `gcc-14`,
 
 ---
 
+## Apéndice: algoritmos de grafos del Visualizador
+
+Pseudocódigo de los algoritmos que anima el Visualizador Algoritmos y Estructuras. La
+implementación está en `frontend/src/apps/visualizador-ae/utils/graphEngine.js`.
+
+Todos trabajan sobre **listas de adyacencia**: `G.ady[u]` es la lista de los adyacentes de `u`, en el
+orden en que se agregaron las aristas, y ese orden define el del recorrido. En un grafo no dirigido
+cada arista está en las dos listas. En uno ponderado, cada elemento de la lista guarda también el
+peso `w`. `V` es la cantidad de vértices y `E`, la de aristas.
+
+### Recorrido en anchura (BFS)
+
+Usa una cola y no es recursivo. Se distinguen dos marcas:
+
+- **descubierto**: el vértice ya entró en la cola. Evita encolarlo dos veces.
+- **visitado**: el vértice salió de la cola y se hizo con él la operación del recorrido (por
+  ejemplo, mostrarlo).
+
+```
+BFS(G, origen)
+    para cada vértice v de G
+        descubierto[v] ← falso
+        visitado[v] ← falso
+
+    descubierto[origen] ← verdadero
+    encolar(cola, origen)
+
+    mientras cola no esté vacía
+        u ← desencolar(cola)
+        visitar(u)
+        visitado[u] ← verdadero
+        para cada v en G.ady[u]
+            si no descubierto[v]
+                descubierto[v] ← verdadero
+                encolar(cola, v)
+```
+
+Costo: O(V + E). Visita solo los vértices alcanzables desde el origen.
+
+### Recorrido en profundidad (DFS)
+
+Recursivo, con una lista de visitados. La pila es la de las llamadas.
+
+```
+DFS(G, origen)
+    para cada vértice v de G
+        visitado[v] ← falso
+    DFS_visitar(G, origen, visitado)
+
+DFS_visitar(G, u, visitado)
+    visitado[u] ← verdadero
+    visitar(u)
+    para cada v en G.ady[u]
+        si no visitado[v]
+            DFS_visitar(G, v, visitado)
+```
+
+Costo: O(V + E). Visita solo los vértices alcanzables desde el origen.
+
+### Camino con menos aristas entre dos vértices
+
+Es BFS con una tabla: al descubrir un vértice se anota su **distancia** desde el origen (cantidad de
+aristas) y el **anterior**, desde el que se llegó. No tiene en cuenta los pesos.
+
+```
+CAMINO_MENOS_ARISTAS(G, origen, destino)
+    para cada vértice v de G
+        descubierto[v] ← falso
+        distancia[v] ← ∞
+        anterior[v] ← NULO
+
+    descubierto[origen] ← verdadero
+    distancia[origen] ← 0
+    encolar(cola, origen)
+
+    mientras cola no esté vacía y no descubierto[destino]
+        u ← desencolar(cola)
+        para cada v en G.ady[u]
+            si no descubierto[v]
+                descubierto[v] ← verdadero
+                distancia[v] ← distancia[u] + 1
+                anterior[v] ← u
+                encolar(cola, v)
+
+    si no descubierto[destino]
+        devolver "no hay camino"
+    devolver RECONSTRUIR_CAMINO(anterior, destino)
+```
+
+BFS descubre los vértices en orden de distancia, así que la del destino ya es la mínima cuando se lo
+descubre y no hace falta seguir. La animación corta en ese momento, sin terminar la lista de `u`.
+
+Costo: O(V + E).
+
+### Reconstrucción del camino
+
+La usan el camino con menos aristas y Dijkstra. Recorre la tabla desde el destino hacia el origen, el
+único vértice del camino sin anterior.
+
+```
+RECONSTRUIR_CAMINO(anterior, destino)
+    camino ← lista vacía
+    v ← destino
+    mientras v ≠ NULO
+        insertar v al principio de camino
+        v ← anterior[v]
+    devolver camino
+```
+
+Costo: O(V).
+
+### Caminos mínimos: Dijkstra
+
+Requiere un grafo ponderado **sin pesos negativos**. El vértice de menor distancia se busca con un
+recorrido lineal de la tabla, sin cola de prioridad.
+
+```
+DIJKSTRA(G, origen)
+    para cada vértice v de G
+        visitado[v] ← falso
+        d[v] ← ∞
+        anterior[v] ← NULO
+    d[origen] ← 0
+
+    repetir
+        u ← MENOR_NO_VISITADO(G, d, visitado)
+        si u = NULO
+            terminar
+        visitado[u] ← verdadero              // d[u] ya es definitiva
+        para cada (v, w) en G.ady[u]
+            si no visitado[v] y d[u] + w < d[v]
+                d[v] ← d[u] + w
+                anterior[v] ← u
+
+    devolver d, anterior
+
+MENOR_NO_VISITADO(G, d, visitado)
+    menor ← NULO
+    para cada vértice v de G
+        si no visitado[v] y d[v] < ∞
+            si menor = NULO o d[v] < d[menor]
+                menor ← v
+    devolver menor
+```
+
+`MENOR_NO_VISITADO` devuelve `NULO` cuando no quedan vértices por visitar o los que quedan no son
+alcanzables (`d = ∞`). Con distancias iguales elige el vértice que se agregó primero al grafo. El
+camino a un destino es `RECONSTRUIR_CAMINO(anterior, destino)` si `d[destino] < ∞`; si no, no hay
+camino.
+
+Costo: O(V² + E), que es O(V²) porque no hay aristas repetidas.
+
+---
+
 ## Apéndice: glosario
 
 - **IOLoop**: bucle de eventos de Tornado.
@@ -1156,4 +1312,4 @@ aleatorios, y los elimina al terminar (`trap`). Requiere `gcc-14`,
 
 ---
 
-*Última actualización: noviembre de 2026.*
+*Última actualización: diciembre de 2026.*

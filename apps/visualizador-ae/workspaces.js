@@ -23,7 +23,8 @@ const ALLOWED_STRUCTURES = new Set([
   'bst',
   'avl',
   'heap',
-  'top_k'
+  'top_k',
+  'graph'
 ]);
 
 // Árboles binarios de búsqueda y AVL: los nodos se guardan en preorden, sin
@@ -45,6 +46,13 @@ const HEAP_KINDS = new Set(['min', 'max']);
 const MAX_HEAP_NODES = 31;
 const TOPK_ORDERS = new Set(['largest', 'smallest']);
 const MAX_K = 15;
+
+// Grafo, con sus listas de adyacencia dentro de cada vértice:
+// { id, value, x, y, adj: [{ to, w }] }.
+const MAX_VERTICES = 15;
+const VERTEX_LABEL_MAX_LENGTH = 3;
+const WEIGHT_LIMIT = 999;
+const POSITION_LIMIT = 2000;
 
 function validateNodeValue(raw, valueType) {
   if (valueType === 'int') {
@@ -105,6 +113,17 @@ function sanitizeConfig(raw, structureType) {
         valueType,
         k: Number.isInteger(raw.k) && raw.k >= 1 && raw.k <= MAX_K ? raw.k : 3,
         order: TOPK_ORDERS.has(raw.order) ? raw.order : 'largest'
+      }
+    };
+  }
+  if (structureType === 'graph') {
+    return {
+      ok: true,
+      value: {
+        valueType: 'text',
+        directed: Boolean(raw.directed),
+        weighted: Boolean(raw.weighted),
+        view: raw.view === 'matrix' ? 'matrix' : 'lists'
       }
     };
   }
@@ -196,22 +215,70 @@ function heapError(nodes, kind) {
   return ok ? null : `El arreglo no cumple la propiedad de ${kind}-heap.`;
 }
 
-function sanitizeState(rawState, valueType) {
+function sanitizeGraph(rawNodes, { directed, weighted }) {
+  const fail = (error) => ({ ok: false, error });
+  if (!Array.isArray(rawNodes)) return fail('Los vértices deben ser un arreglo.');
+  if (rawNodes.length > MAX_VERTICES) return fail(`El grafo admite como máximo ${MAX_VERTICES} vértices.`);
+  const byId = new Map();
+  const labels = new Set();
+  const coordinate = (raw) => (
+    Number.isFinite(raw) ? Math.round(Math.min(POSITION_LIMIT, Math.max(-POSITION_LIMIT, raw))) : 0
+  );
+  for (const item of rawNodes) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return fail('Formato de vértice inválido.');
+    const id = typeof item.id === 'string' ? item.id.slice(0, 64) : '';
+    const value = typeof item.value === 'string' ? item.value.trim() : '';
+    if (!id || byId.has(id)) return fail('Cada vértice requiere un identificador propio.');
+    if (!value || value.length > VERTEX_LABEL_MAX_LENGTH || labels.has(value)) {
+      return fail(`Cada vértice requiere una etiqueta distinta, de entre 1 y ${VERTEX_LABEL_MAX_LENGTH} caracteres.`);
+    }
+    labels.add(value);
+    byId.set(id, { id, value, x: coordinate(item.x), y: coordinate(item.y), adj: [] });
+  }
+  const nodes = [...byId.values()];
+  for (let i = 0; i < nodes.length; i += 1) {
+    const rawAdj = rawNodes[i].adj ?? [];
+    if (!Array.isArray(rawAdj)) return fail('La lista de adyacencia debe ser un arreglo.');
+    const seen = new Set([nodes[i].id]);
+    for (const edge of rawAdj) {
+      const to = edge && typeof edge === 'object' ? edge.to : null;
+      // Sin bucles, sin aristas repetidas y sin vértices inexistentes.
+      if (!byId.has(to) || seen.has(to)) return fail('Lista de adyacencia inválida.');
+      seen.add(to);
+      const w = weighted ? edge.w : 1;
+      if (!Number.isInteger(w) || Math.abs(w) > WEIGHT_LIMIT) {
+        return fail(`Los pesos deben ser enteros entre -${WEIGHT_LIMIT} y ${WEIGHT_LIMIT}.`);
+      }
+      nodes[i].adj.push({ to, w });
+    }
+  }
+  if (!directed) {
+    for (const n of nodes) {
+      for (const { to, w } of n.adj) {
+        const back = byId.get(to).adj.find((e) => e.to === n.id);
+        if (!back || back.w !== w) return fail('En un grafo no dirigido cada arista debe estar en las dos listas.');
+      }
+    }
+  }
+  return { ok: true, value: nodes };
+}
+
+// cleanNodes sanea la lista de nodos según el tipo de estructura.
+function sanitizeState(rawState, cleanNodes) {
   if (!rawState || typeof rawState !== 'object' || Array.isArray(rawState)) {
     return { ok: false, error: 'El estado de la estructura es inválido.' };
   }
-  const nodesRes = sanitizeNodes(rawState.nodes ?? [], valueType);
+  const nodesRes = cleanNodes(rawState.nodes ?? []);
   if (!nodesRes.ok) return nodesRes;
   return { ok: true, value: { nodes: nodesRes.value } };
 }
 
-function sanitizeSnapshot(raw, valueType) {
+function sanitizeSnapshot(raw, cleanNodes) {
   if (raw === undefined || raw === null) return { ok: true, value: [] };
-  const res = sanitizeNodes(raw, valueType);
-  return res;
+  return cleanNodes(raw);
 }
 
-function sanitizeHistory(rawHistory, valueType) {
+function sanitizeHistory(rawHistory, valueType, cleanNodes) {
   if (rawHistory === undefined) return { ok: true, value: [] };
   if (!Array.isArray(rawHistory)) {
     return { ok: false, error: 'El historial de operaciones debe ser un arreglo.' };
@@ -229,9 +296,9 @@ function sanitizeHistory(rawHistory, valueType) {
     if (!op || !label) {
       return { ok: false, error: 'Cada operación del historial requiere "op" y "label".' };
     }
-    const beforeRes = sanitizeSnapshot(item.before, valueType);
+    const beforeRes = sanitizeSnapshot(item.before, cleanNodes);
     if (!beforeRes.ok) return beforeRes;
-    const afterRes = sanitizeSnapshot(item.after, valueType);
+    const afterRes = sanitizeSnapshot(item.after, cleanNodes);
     if (!afterRes.ok) return afterRes;
 
     const params = item.params && typeof item.params === 'object' && !Array.isArray(item.params)
@@ -251,6 +318,11 @@ function sanitizeHistory(rawHistory, valueType) {
     if (SORT_ORDERS.has(params.order)) cleanParams.order = params.order;
     // Eliminación en un árbol: con qué se reemplaza un nodo con dos hijos.
     if (TREE_REPLACEMENTS.has(params.replacement)) cleanParams.replacement = params.replacement;
+    // Arista de un grafo: extremos (por etiqueta) y peso.
+    for (const end of ['from', 'to']) {
+      if (typeof params[end] === 'string') cleanParams[end] = params[end].slice(0, VERTEX_LABEL_MAX_LENGTH);
+    }
+    if (Number.isInteger(params.weight)) cleanParams.weight = params.weight;
 
     clean.push({
       id: typeof item.id === 'string' || typeof item.id === 'number' ? String(item.id).slice(0, 64) : undefined,
@@ -279,12 +351,15 @@ function validateWorkspacePayload(body) {
   }
   const cfg = sanitizeConfig(body.config, structureType);
   if (!cfg.ok) return cfg;
-  const st = sanitizeState(body.state ?? { nodes: [] }, cfg.value.valueType);
+  const cleanNodes = structureType === 'graph'
+    ? (raw) => sanitizeGraph(raw, cfg.value)
+    : (raw) => sanitizeNodes(raw, cfg.value.valueType);
+  const st = sanitizeState(body.state ?? { nodes: [] }, cleanNodes);
   if (!st.ok) return st;
   if ((ARRAY_STRUCTURES.has(structureType) || structureType === 'top_k') && st.value.nodes.length > MAX_ARRAY_ELEMENTS) {
     return { ok: false, error: `El arreglo admite como máximo ${MAX_ARRAY_ELEMENTS} elementos.` };
   }
-  const hist = sanitizeHistory(body.history ?? [], cfg.value.valueType);
+  const hist = sanitizeHistory(body.history ?? [], cfg.value.valueType, cleanNodes);
   if (!hist.ok) return hist;
   if (TREE_STRUCTURES.has(structureType) || structureType === 'heap') {
     const snapshots = [st.value.nodes, ...hist.value.flatMap((h) => [h.before, h.after])];
