@@ -46,11 +46,20 @@
             {{ opt.label }}
           </option>
         </optgroup>
+        <optgroup label="Árboles">
+          <option v-for="opt in TREE_OPTIONS" :key="opt.id" :value="opt.id">
+            {{ opt.label }}
+          </option>
+        </optgroup>
+        <optgroup label="Heap">
+          <option :value="HEAP_STRUCTURE">Heap (cola de prioridad)</option>
+        </optgroup>
         <optgroup label="Algoritmos">
           <option :value="ARRAY_STRUCTURE">Arreglo de enteros (ordenamiento)</option>
+          <option :value="TOPK_STRUCTURE">Top-k con un heap</option>
         </optgroup>
       </select>
-      <div v-if="newType !== ARRAY_STRUCTURE" class="new-file-row">
+      <div v-if="!INT_ONLY.includes(newType)" class="new-file-row">
         <div>
           <label class="field-label" for="new-ws-val">Datos</label>
           <select id="new-ws-val" v-model="newValueType" class="form-input">
@@ -58,7 +67,7 @@
             <option value="text">Texto (≤ 6)</option>
           </select>
         </div>
-        <label class="check-inline">
+        <label v-if="!isTreeStructure(newType)" class="check-inline">
           <input v-model="newHasTail" type="checkbox">
           <span>Con <code>tail</code></span>
         </label>
@@ -121,6 +130,16 @@
               <template v-if="ws.structure_type === ARRAY_STRUCTURE">
                 Arreglo · {{ ws.node_count }} elemento{{ ws.node_count === 1 ? '' : 's' }}
               </template>
+              <template v-else-if="isTreeStructure(ws.structure_type)">
+                {{ shortLabel(ws.structure_type) }} · {{ ws.config?.valueType === 'text' ? 'Texto' : 'Enteros' }} ·
+                {{ ws.node_count }} nodo{{ ws.node_count === 1 ? '' : 's' }}
+              </template>
+              <template v-else-if="ws.structure_type === HEAP_STRUCTURE">
+                {{ ws.config?.kind === 'max' ? 'Max-heap' : 'Min-heap' }} · {{ ws.node_count }} clave{{ ws.node_count === 1 ? '' : 's' }}
+              </template>
+              <template v-else-if="ws.structure_type === TOPK_STRUCTURE">
+                Top-k · k = {{ ws.config?.k }} · {{ ws.node_count }} clave{{ ws.node_count === 1 ? '' : 's' }}
+              </template>
               <template v-else>
                 {{ shortLabel(ws.structure_type) }} · {{ ws.config?.valueType === 'text' ? 'Texto' : 'Enteros' }} ·
                 {{ ws.config?.hasTail ? 'con tail' : 'sin tail' }} · {{ ws.node_count }} nodo{{ ws.node_count === 1 ? '' : 's' }}
@@ -155,6 +174,8 @@
 import { ref } from 'vue';
 import { STRUCTURE_OPTIONS } from '../utils/linkedListEngine';
 import { ARRAY_STRUCTURE, DEFAULT_SORT_CONFIG } from '../utils/sortingEngine';
+import { DEFAULT_HEAP_CONFIG, DEFAULT_TOPK_CONFIG, HEAP_STRUCTURE, TOPK_STRUCTURE } from '../utils/heapEngine';
+import { DEFAULT_TREE_CONFIG, TREE_OPTIONS, isTreeStructure } from '../utils/treeEngine';
 
 defineProps({
   workspaces: { type: Array, default: () => [] },
@@ -167,6 +188,9 @@ defineProps({
 
 const emit = defineEmits(['create', 'select', 'save', 'rename', 'remove', 'export', 'import']);
 
+// Tipos que solo admiten enteros: al crearlos no se elige el dato.
+const INT_ONLY = [ARRAY_STRUCTURE, HEAP_STRUCTURE, TOPK_STRUCTURE];
+
 const openCreate = ref(false);
 const newName = ref('');
 const newType = ref('singly_linked');
@@ -178,7 +202,15 @@ const renameText = ref('');
 const fileInput = ref(null);
 
 function shortLabel(type) {
-  return STRUCTURE_OPTIONS.find((s) => s.id === type)?.shortLabel || type;
+  return [...STRUCTURE_OPTIONS, ...TREE_OPTIONS].find((s) => s.id === type)?.shortLabel || type;
+}
+
+function newConfig() {
+  if (newType.value === ARRAY_STRUCTURE) return { ...DEFAULT_SORT_CONFIG };
+  if (newType.value === HEAP_STRUCTURE) return { ...DEFAULT_HEAP_CONFIG };
+  if (newType.value === TOPK_STRUCTURE) return { ...DEFAULT_TOPK_CONFIG };
+  if (isTreeStructure(newType.value)) return { ...DEFAULT_TREE_CONFIG, valueType: newValueType.value };
+  return { valueType: newValueType.value, hasTail: newHasTail.value };
 }
 
 function submitCreate() {
@@ -187,9 +219,7 @@ function submitCreate() {
   emit('create', {
     name,
     structure_type: newType.value,
-    config: newType.value === ARRAY_STRUCTURE
-      ? { ...DEFAULT_SORT_CONFIG }
-      : { valueType: newValueType.value, hasTail: newHasTail.value }
+    config: newConfig()
   });
   newName.value = '';
   openCreate.value = false;

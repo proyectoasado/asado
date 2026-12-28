@@ -9,6 +9,29 @@ en `/novedades` (`frontend/src/platform/data/releases.js`).
 
 ## Sin publicar
 
+### Visualizador Algoritmos y Estructuras
+
+- Árboles binarios de búsqueda (`bst`) y AVL (`avl`), con enteros o texto: insertar, eliminar, buscar
+  y recorrer (inorden, preorden, postorden y por niveles), paso a paso y con cada cambio de puntero.
+  En el AVL se ven la altura, el factor de equilibrio (altura izquierda −
+  altura derecha, con las hojas en altura 0) y las
+  rotaciones simples y dobles. Motor en `utils/treeEngine.js` y dibujo en `utils/treeScene.js`.
+- Al eliminar un nodo con dos hijos se elige el reemplazo: menor de los mayores o mayor de los
+  menores. El criterio queda en cada entrada del historial. Los valores repetidos no se insertan.
+- Heap como cola de prioridad (`heap`), en un tipo de archivo propio: min-heap o max-heap de hasta 31
+  claves enteras, con el árbol casi completo arriba y el arreglo abajo (índices de 0 a n−1). Insertar,
+  extraer y buscar el extremo, con las fórmulas de padre e hijos en cada paso. Motor en
+  `utils/heapEngine.js` y dibujo en `utils/heapScene.js`.
+- Top-k (`top_k`), también en un archivo aparte: las k claves mayores (min-heap de tamaño k) o menores
+  (max-heap) de una entrada de hasta 30, con k de 1 a 15.
+- El heap se guarda como su arreglo, sin migración; el backend valida la propiedad de heap.
+- Visor (todas las estructuras): un clic en un elemento destaca solo ese, y un clic afuera (o
+  Escape) quita todas las marcas, incluida la del último insertado y el color de los ya ordenados.
+  Las descargas en PNG y SVG salen igual que la vista. Vale para el paso que se está viendo
+  (`utils/selection.js`).
+- Los árboles se guardan en preorden en el mismo formato que las listas (sin migración). El backend
+  valida que no haya repetidos, el máximo de 63 nodos y que un AVL esté balanceado.
+
 ## 0.1.1 — 2026-12-21
 
 ### IDE Online C23
