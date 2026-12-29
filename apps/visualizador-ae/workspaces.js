@@ -19,8 +19,20 @@ const ALLOWED_STRUCTURES = new Set([
   'singly_linked',
   'doubly_linked',
   'circular_singly_linked',
-  'array_sort'
+  'array_sort',
+  'bst',
+  'avl',
+  'heap',
+  'top_k',
+  'graph',
+  'hash_table'
 ]);
+
+// Árboles binarios de búsqueda y AVL: los nodos se guardan en preorden, sin
+// repetidos, y al insertarlos en ese orden se reconstruye la misma forma.
+const TREE_STRUCTURES = new Set(['bst', 'avl']);
+const MAX_TREE_NODES = 63;
+const TREE_REPLACEMENTS = new Set(['successor', 'predecessor']);
 
 // Arreglo para algoritmos de ordenamiento: solo enteros y pocos elementos
 // (los algoritmos cuadráticos generan del orden de n² pasos).
@@ -28,6 +40,30 @@ const ARRAY_STRUCTURES = new Set(['array_sort']);
 const MAX_ARRAY_ELEMENTS = 30;
 const SORT_ALGORITHMS = new Set(['selection', 'insertion', 'bubble']);
 const SORT_ORDERS = new Set(['asc', 'desc']);
+
+// Heap (cola de prioridad), guardado como su arreglo, y top-k, que guarda la
+// entrada. Las claves son enteras.
+const HEAP_KINDS = new Set(['min', 'max']);
+const MAX_HEAP_NODES = 31;
+const TOPK_ORDERS = new Set(['largest', 'smallest']);
+const MAX_K = 15;
+
+// Grafo, con sus listas de adyacencia dentro de cada vértice:
+// { id, value, x, y, adj: [{ to, w }] }.
+const MAX_VERTICES = 15;
+const VERTEX_LABEL_MAX_LENGTH = 3;
+const WEIGHT_LIMIT = 999;
+const POSITION_LIMIT = 2000;
+
+// Tabla hash de claves enteras, guardada como el arreglo de sus m casillas:
+// { keys: [{ id, value }], deleted }. Con sondeo lineal cada casilla tiene a lo
+// sumo una clave, y deleted marca una lápida. h(k) = k mod m.
+const MIN_TABLE_SIZE = 3;
+const MAX_TABLE_SIZE = 100;
+const MAX_HASH_KEYS = 30;
+const MIN_THRESHOLD = 0.5;
+// Por método: umbral por defecto y máximo del factor de carga.
+const COLLISION_METHODS = { chaining: { threshold: 1, max: 3 }, linear: { threshold: 0.7, max: 0.9 } };
 
 function validateNodeValue(raw, valueType) {
   if (valueType === 'int') {
@@ -52,6 +88,14 @@ function validateNodeValue(raw, valueType) {
   return { ok: true, value: trimmed };
 }
 
+function validThreshold(raw, max) {
+  return typeof raw === 'number' && raw >= MIN_THRESHOLD && raw <= max;
+}
+
+function validResize(size) {
+  return Number.isInteger(size) && size > MIN_TABLE_SIZE && size <= MAX_TABLE_SIZE;
+}
+
 function sanitizeConfig(raw, structureType) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return { ok: false, error: 'La configuración de la estructura es inválida.' };
@@ -72,6 +116,59 @@ function sanitizeConfig(raw, structureType) {
         algorithm: SORT_ALGORITHMS.has(raw.algorithm) ? raw.algorithm : 'selection',
         earlyExit: raw.earlyExit === undefined ? true : Boolean(raw.earlyExit),
         order: SORT_ORDERS.has(raw.order) ? raw.order : 'asc'
+      }
+    };
+  }
+  if (structureType === 'heap' || structureType === 'top_k') {
+    if (valueType !== 'int') {
+      return { ok: false, error: 'Las claves del heap tienen que ser enteras.' };
+    }
+    if (structureType === 'heap') {
+      return { ok: true, value: { valueType, kind: HEAP_KINDS.has(raw.kind) ? raw.kind : 'min' } };
+    }
+    return {
+      ok: true,
+      value: {
+        valueType,
+        k: Number.isInteger(raw.k) && raw.k >= 1 && raw.k <= MAX_K ? raw.k : 3,
+        order: TOPK_ORDERS.has(raw.order) ? raw.order : 'largest'
+      }
+    };
+  }
+  if (structureType === 'graph') {
+    return {
+      ok: true,
+      value: {
+        valueType: 'text',
+        directed: Boolean(raw.directed),
+        weighted: Boolean(raw.weighted),
+        view: raw.view === 'matrix' ? 'matrix' : 'lists'
+      }
+    };
+  }
+  if (structureType === 'hash_table') {
+    if (valueType !== 'int') {
+      return { ok: false, error: 'Las claves de la tabla hash tienen que ser enteras.' };
+    }
+    const collision = raw.collision === 'linear' ? 'linear' : 'chaining';
+    const { threshold, max } = COLLISION_METHODS[collision];
+    return {
+      ok: true,
+      value: {
+        valueType,
+        collision,
+        threshold: validThreshold(raw.threshold, max) ? raw.threshold : threshold,
+        // Tamaño elegido para la próxima redimensión; null, el sugerido.
+        resizeTo: validResize(raw.resizeTo) ? raw.resizeTo : null
+      }
+    };
+  }
+  if (TREE_STRUCTURES.has(structureType)) {
+    return {
+      ok: true,
+      value: {
+        valueType,
+        replacement: TREE_REPLACEMENTS.has(raw.replacement) ? raw.replacement : 'successor'
       }
     };
   }
@@ -107,22 +204,152 @@ function sanitizeNodes(rawNodes, valueType) {
   return { ok: true, value: nodes };
 }
 
-function sanitizeState(rawState, valueType) {
+// Nodos de un árbol (ya saneados): cantidad, sin repetidos y, en un AVL, que
+// la forma que representan esté balanceada. Devuelve el error o null.
+function treeError(nodes, structureType) {
+  if (nodes.length > MAX_TREE_NODES) {
+    return `El árbol admite como máximo ${MAX_TREE_NODES} nodos.`;
+  }
+  const tree = [];
+  for (const { value } of nodes) {
+    const node = { value, left: null, right: null, height: 1 };
+    let curr = tree[0];
+    while (curr) {
+      if (curr.value === value) return 'El árbol no admite valores repetidos.';
+      const side = value < curr.value ? 'left' : 'right';
+      if (!curr[side]) {
+        curr[side] = node;
+        break;
+      }
+      curr = curr[side];
+    }
+    tree.push(node);
+  }
+  if (structureType !== 'avl') return null;
+  // Cada hijo está después que su padre: de atrás para adelante, las alturas
+  // de los hijos ya están calculadas.
+  for (const node of tree.reverse()) {
+    const left = node.left ? node.left.height : 0;
+    const right = node.right ? node.right.height : 0;
+    if (Math.abs(left - right) > 1) return 'El árbol AVL no está balanceado.';
+    node.height = 1 + Math.max(left, right);
+  }
+  return null;
+}
+
+// Claves de un heap (ya saneadas): cantidad y propiedad de heap. Devuelve el
+// error o null.
+function heapError(nodes, kind) {
+  if (nodes.length > MAX_HEAP_NODES) {
+    return `El heap admite como máximo ${MAX_HEAP_NODES} claves.`;
+  }
+  const ok = nodes.every(({ value }, i) => {
+    if (i === 0) return true;
+    const parent = nodes[Math.floor((i - 1) / 2)].value;
+    return kind === 'max' ? parent >= value : parent <= value;
+  });
+  return ok ? null : `El arreglo no cumple la propiedad de ${kind}-heap.`;
+}
+
+function sanitizeGraph(rawNodes, { directed, weighted }) {
+  const fail = (error) => ({ ok: false, error });
+  if (!Array.isArray(rawNodes)) return fail('Los vértices deben ser un arreglo.');
+  if (rawNodes.length > MAX_VERTICES) return fail(`El grafo admite como máximo ${MAX_VERTICES} vértices.`);
+  const byId = new Map();
+  const labels = new Set();
+  const coordinate = (raw) => (
+    Number.isFinite(raw) ? Math.round(Math.min(POSITION_LIMIT, Math.max(-POSITION_LIMIT, raw))) : 0
+  );
+  for (const item of rawNodes) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return fail('Formato de vértice inválido.');
+    const id = typeof item.id === 'string' ? item.id.slice(0, 64) : '';
+    const value = typeof item.value === 'string' ? item.value.trim() : '';
+    if (!id || byId.has(id)) return fail('Cada vértice requiere un identificador propio.');
+    if (!value || value.length > VERTEX_LABEL_MAX_LENGTH || labels.has(value)) {
+      return fail(`Cada vértice requiere una etiqueta distinta, de entre 1 y ${VERTEX_LABEL_MAX_LENGTH} caracteres.`);
+    }
+    labels.add(value);
+    byId.set(id, { id, value, x: coordinate(item.x), y: coordinate(item.y), adj: [] });
+  }
+  const nodes = [...byId.values()];
+  for (let i = 0; i < nodes.length; i += 1) {
+    const rawAdj = rawNodes[i].adj ?? [];
+    if (!Array.isArray(rawAdj)) return fail('La lista de adyacencia debe ser un arreglo.');
+    const seen = new Set([nodes[i].id]);
+    for (const edge of rawAdj) {
+      const to = edge && typeof edge === 'object' ? edge.to : null;
+      // Sin bucles, sin aristas repetidas y sin vértices inexistentes.
+      if (!byId.has(to) || seen.has(to)) return fail('Lista de adyacencia inválida.');
+      seen.add(to);
+      const w = weighted ? edge.w : 1;
+      if (!Number.isInteger(w) || Math.abs(w) > WEIGHT_LIMIT) {
+        return fail(`Los pesos deben ser enteros entre -${WEIGHT_LIMIT} y ${WEIGHT_LIMIT}.`);
+      }
+      nodes[i].adj.push({ to, w });
+    }
+  }
+  if (!directed) {
+    for (const n of nodes) {
+      for (const { to, w } of n.adj) {
+        const back = byId.get(to).adj.find((e) => e.to === n.id);
+        if (!back || back.w !== w) return fail('En un grafo no dirigido cada arista debe estar en las dos listas.');
+      }
+    }
+  }
+  return { ok: true, value: nodes };
+}
+
+// Casillas de una tabla hash: cada clave tiene que estar donde la busca el
+// método (en la lista de h(k), o en un sondeo sin casillas vacías en el medio).
+function sanitizeTable(rawSlots, { collision }) {
+  const fail = (error) => ({ ok: false, error });
+  if (!Array.isArray(rawSlots)) return fail('La tabla debe ser un arreglo de casillas.');
+  // Archivo recién creado: la tabla vacía la arma el visualizador.
+  if (!rawSlots.length) return { ok: true, value: [] };
+  const m = rawSlots.length;
+  if (m < MIN_TABLE_SIZE || m > MAX_TABLE_SIZE) return fail('La cantidad de casillas de la tabla es inválida.');
+  const linear = collision === 'linear';
+  const values = new Set();
+  const slots = [];
+  for (const item of rawSlots) {
+    if (!item || typeof item !== 'object' || !Array.isArray(item.keys)) return fail('Formato de casilla inválido.');
+    const res = sanitizeNodes(item.keys, 'int');
+    if (!res.ok) return res;
+    const deleted = Boolean(item.deleted);
+    if (linear ? res.value.length + Number(deleted) > 1 : deleted) return fail('Formato de casilla inválido.');
+    for (const { value } of res.value) {
+      if (values.has(value)) return fail('La tabla hash no admite claves repetidas.');
+      values.add(value);
+    }
+    slots.push({ keys: res.value, deleted });
+  }
+  if (values.size > MAX_HASH_KEYS) return fail(`La tabla hash admite como máximo ${MAX_HASH_KEYS} claves.`);
+  for (let i = 0; i < m; i += 1) {
+    for (const { value } of slots[i].keys) {
+      let j = ((value % m) + m) % m;
+      while (linear && j !== i && (slots[j].deleted || slots[j].keys.length)) j = (j + 1) % m;
+      if (j !== i) return fail('Hay claves en una casilla que no les corresponde.');
+    }
+  }
+  return { ok: true, value: slots };
+}
+
+// cleanNodes sanea la lista de nodos según el tipo de estructura.
+function sanitizeState(rawState, cleanNodes) {
   if (!rawState || typeof rawState !== 'object' || Array.isArray(rawState)) {
     return { ok: false, error: 'El estado de la estructura es inválido.' };
   }
-  const nodesRes = sanitizeNodes(rawState.nodes ?? [], valueType);
+  const nodesRes = cleanNodes(rawState.nodes ?? []);
   if (!nodesRes.ok) return nodesRes;
   return { ok: true, value: { nodes: nodesRes.value } };
 }
 
-function sanitizeSnapshot(raw, valueType) {
+function sanitizeSnapshot(raw, cleanNodes) {
   if (raw === undefined || raw === null) return { ok: true, value: [] };
-  const res = sanitizeNodes(raw, valueType);
-  return res;
+  return cleanNodes(raw);
 }
 
-function sanitizeHistory(rawHistory, valueType) {
+function sanitizeHistory(rawHistory, valueType, cleanNodes) {
   if (rawHistory === undefined) return { ok: true, value: [] };
   if (!Array.isArray(rawHistory)) {
     return { ok: false, error: 'El historial de operaciones debe ser un arreglo.' };
@@ -140,9 +367,9 @@ function sanitizeHistory(rawHistory, valueType) {
     if (!op || !label) {
       return { ok: false, error: 'Cada operación del historial requiere "op" y "label".' };
     }
-    const beforeRes = sanitizeSnapshot(item.before, valueType);
+    const beforeRes = sanitizeSnapshot(item.before, cleanNodes);
     if (!beforeRes.ok) return beforeRes;
-    const afterRes = sanitizeSnapshot(item.after, valueType);
+    const afterRes = sanitizeSnapshot(item.after, cleanNodes);
     if (!afterRes.ok) return afterRes;
 
     const params = item.params && typeof item.params === 'object' && !Array.isArray(item.params)
@@ -160,6 +387,17 @@ function sanitizeHistory(rawHistory, valueType) {
     if (SORT_ALGORITHMS.has(params.algorithm)) cleanParams.algorithm = params.algorithm;
     if (params.earlyExit !== undefined) cleanParams.earlyExit = Boolean(params.earlyExit);
     if (SORT_ORDERS.has(params.order)) cleanParams.order = params.order;
+    // Eliminación en un árbol: con qué se reemplaza un nodo con dos hijos.
+    if (TREE_REPLACEMENTS.has(params.replacement)) cleanParams.replacement = params.replacement;
+    // Arista de un grafo: extremos (por etiqueta) y peso.
+    for (const end of ['from', 'to']) {
+      if (typeof params[end] === 'string') cleanParams[end] = params[end].slice(0, VERTEX_LABEL_MAX_LENGTH);
+    }
+    if (Number.isInteger(params.weight)) cleanParams.weight = params.weight;
+    // Inserción en una tabla hash: umbral con el que se hizo y, si
+    // redimensionó, a cuántas casillas.
+    if (validResize(params.size)) cleanParams.size = params.size;
+    if (validThreshold(params.threshold, COLLISION_METHODS.chaining.max)) cleanParams.threshold = params.threshold;
 
     clean.push({
       id: typeof item.id === 'string' || typeof item.id === 'number' ? String(item.id).slice(0, 64) : undefined,
@@ -188,13 +426,27 @@ function validateWorkspacePayload(body) {
   }
   const cfg = sanitizeConfig(body.config, structureType);
   if (!cfg.ok) return cfg;
-  const st = sanitizeState(body.state ?? { nodes: [] }, cfg.value.valueType);
+  const cleanNodes = (raw) => {
+    if (structureType === 'graph') return sanitizeGraph(raw, cfg.value);
+    if (structureType === 'hash_table') return sanitizeTable(raw, cfg.value);
+    return sanitizeNodes(raw, cfg.value.valueType);
+  };
+  const st = sanitizeState(body.state ?? { nodes: [] }, cleanNodes);
   if (!st.ok) return st;
-  if (ARRAY_STRUCTURES.has(structureType) && st.value.nodes.length > MAX_ARRAY_ELEMENTS) {
+  if ((ARRAY_STRUCTURES.has(structureType) || structureType === 'top_k') && st.value.nodes.length > MAX_ARRAY_ELEMENTS) {
     return { ok: false, error: `El arreglo admite como máximo ${MAX_ARRAY_ELEMENTS} elementos.` };
   }
-  const hist = sanitizeHistory(body.history ?? [], cfg.value.valueType);
+  const hist = sanitizeHistory(body.history ?? [], cfg.value.valueType, cleanNodes);
   if (!hist.ok) return hist;
+  if (TREE_STRUCTURES.has(structureType) || structureType === 'heap') {
+    const snapshots = [st.value.nodes, ...hist.value.flatMap((h) => [h.before, h.after])];
+    for (const snapshot of snapshots) {
+      const error = structureType === 'heap'
+        ? heapError(snapshot, cfg.value.kind)
+        : treeError(snapshot, structureType);
+      if (error) return { ok: false, error };
+    }
+  }
 
   return {
     ok: true,
@@ -216,7 +468,10 @@ function toSummary(row) {
     name: row.name,
     structure_type: row.structure_type,
     config: row.config,
-    node_count: nodes.length,
+    // En una tabla hash los nodos son casillas: se cuentan las claves.
+    node_count: row.structure_type === 'hash_table'
+      ? nodes.reduce((total, slot) => total + slot.keys.length, 0)
+      : nodes.length,
     op_count: history.length,
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString()

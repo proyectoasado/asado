@@ -307,6 +307,9 @@ services:
     environment:
       # Proxies de confianza para tomar la IP real (docker-entrypoint.d).
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # Indexación por buscadores e IA y dirección pública (docker-entrypoint.d).
+      ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
     networks:
       - web
     depends_on:

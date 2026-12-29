@@ -8,7 +8,7 @@ Con **una sola cuenta** se accede a sus aplicaciones:
 
 - **IDE Online C23**: escribir, organizar, compilar y ejecutar programas en **C23**, con la librería `utilidades.h` preinstalada, terminal interactiva y ejecución aislada.
 - **Pampero SQL**: laboratorio de consultas SQL sobre una base de ejemplo en español, con guías de ejercicios con verificación automática. Basado en Pampero SQL Runner, de Jorge Insfran.
-- **Visualizador Algoritmos y Estructuras**: listas enlazadas y algoritmos de ordenamiento animados paso a paso.
+- **Visualizador Algoritmos y Estructuras**: listas enlazadas, árboles binarios de búsqueda y AVL, heap, tablas hash, grafos y algoritmos de ordenamiento animados paso a paso.
 
 La plataforma suma cursos, soporte, acceso de invitados con código y la administración de todo lo anterior.
 
@@ -135,9 +135,14 @@ Laboratorio de consultas SQL basado en **Pampero SQL Runner**, de Jorge Insfran 
 ## 🧩 Visualizador Algoritmos y Estructuras
 
 * Listas enlazadas sin centinela —simple, doblemente enlazada y circular simple— con datos enteros o de texto corto.
+* Árboles binarios de búsqueda (ABB) y AVL, de hasta 63 nodos y sin repetidos: recorridos inorden, preorden, postorden y por niveles, y en el AVL altura, factor de equilibrio y rotaciones. Al eliminar un nodo con dos hijos se elige si lo reemplaza el menor de los mayores o el mayor de los menores.
+* Heap como cola de prioridad (min-heap o max-heap, hasta 31 claves enteras), con el árbol casi completo arriba y el arreglo abajo, con índices desde 0: insertar, extraer y buscar el mínimo o el máximo.
+* Top-k: las k claves mayores o menores de un arreglo de entrada, con un heap de tamaño k.
+* Tablas hash de hasta 30 claves enteras, con encadenamiento (una lista simple por casilla) o direccionamiento abierto con sondeo lineal y lápidas: insertar, buscar y eliminar, con el factor de carga siempre a la vista y redimensión al superar un umbral, con el umbral y el tamaño nuevo editables ([pseudocódigo](docs/ARQUITECTURA_TECNICA.md#apéndice-tablas-hash-del-visualizador)).
+* Grafos dirigidos o no dirigidos, con o sin pesos, de hasta 15 vértices que se acomodan arrastrándolos: listas de adyacencia y la matriz como vista alternativa, grado y adyacentes de cada vértice, BFS, DFS, camino con menos aristas y Dijkstra, con los algoritmos animados sobre las listas ([pseudocódigo](docs/ARQUITECTURA_TECNICA.md#apéndice-algoritmos-de-grafos-del-visualizador)).
 * Inserción, eliminación, búsqueda y recorrido animados paso a paso, incluido cada cambio de puntero, con velocidades de 0.25x a 2x.
 * Ordenamiento por selección, inserción y burbuja, con los índices marcados y contadores de comparaciones e intercambios.
-* Visor con zoom, descarga del dibujo en PNG o SVG, historial con deshacer y rehacer, y estructuras guardadas en la cuenta (importables y exportables en JSON).
+* Visor con zoom, elementos que se destacan con un clic (un clic afuera quita las marcas), descarga del dibujo en PNG o SVG, historial con deshacer y rehacer, y estructuras guardadas en la cuenta (importables y exportables en JSON).
 * Acceso de invitado con un cupo de guardados por código y dispositivo.
 
 ---
@@ -172,9 +177,10 @@ Para reportar una vulnerabilidad, ver [`SECURITY.md`](SECURITY.md): reporte priv
 4. Captcha: ALTCHA viene activo por defecto (sin terceros); Cloudflare Turnstile es opcional (`CAPTCHA_PROVIDER`).
 5. Evaluar `ALLOW_REGISTRATION=false` si las cuentas las crea la cátedra.
 6. Programar respaldos periódicos con `./gestionar.sh backup-db` (por ejemplo con cron) y copiar `datos_docker/backups/` fuera del servidor.
-7. `SOURCE_CODE_URL`: dirección pública del código fuente de la instalación (enlace "Código fuente" del inicio y de "Acerca de"). `.env.example` trae la de este repositorio; si modificás asado, poné la de tu repositorio (lo pide la AGPL).
+7. `SOURCE_CODE_URL`: dirección pública del código fuente de la instalación (enlaces al código y a las instrucciones de instalación en el inicio, la barra superior y "Acerca de"). `.env.example` trae la de este repositorio; si modificás asado, poné la de tu repositorio (lo pide la AGPL).
 8. `TIMEZONE`: zona horaria de la plataforma (por defecto `America/Argentina/Buenos_Aires`). Las fechas se guardan con zona y se muestran, se filtran por día y vencen en esta zona.
-9. `REGISTRATION_CONTACT_EMAIL` (opcional): email al que se piden los códigos de registro; el inicio sin sesión lo muestra. Vacío, no se muestra esa sección.
+9. `ALLOW_INDEXING`: con `true`, los buscadores y las IA pueden indexar las páginas públicas (inicio, presentación de cada app y novedades); con `false` (por defecto), se les pide que no indexen nada. La instalación lo pregunta la primera vez. Conviene definir también `PUBLIC_BASE_URL` (`https://...`): sin ella no hay `sitemap.xml` ni dirección canónica. Para aplicar un cambio: `./start_docker.sh`.
+10. `REGISTRATION_CONTACT_EMAIL` (opcional): email al que se piden los códigos de registro; el inicio sin sesión y el formulario de registro invitan a pedir uno gratis, si el registro está habilitado y exige código. Vacío, solo se ofrece crear la cuenta.
 
 ---
 
@@ -187,7 +193,7 @@ La gente crea **una cuenta de asado** y con ella accede a sus apps:
 | Inicio de asado | `/` | Ingreso y registro, o el lanzador de apps si ya ingresaste |
 | **IDE Online C23** | `/ide-c23` | Editor, compilador C23 y terminal. También admite **invitados** con un código, sin crear cuenta |
 | **Pampero SQL** | `/pampero-sql` | Laboratorio de consultas SQL sobre la base Pampero (PostgreSQL), de Jorge Insfran. También admite **invitados** |
-| **Visualizador Algoritmos y Estructuras** | `/visualizador-ae` | Visualización animada paso a paso de estructuras de datos y algoritmos (listas enlazadas sin centinela, ordenamiento por selección, inserción y burbuja, persistencia de sesiones). También admite **invitados** |
+| **Visualizador Algoritmos y Estructuras** | `/visualizador-ae` | Visualización animada paso a paso de estructuras de datos y algoritmos (listas enlazadas sin centinela, árboles ABB y AVL, heap y top-k, tablas hash, grafos con BFS, DFS y Dijkstra, ordenamiento por selección, inserción y burbuja, persistencia de sesiones). También admite **invitados** |
 | **Soporte** | `/soporte` | Tus consultas y sus respuestas; sin sesión, el formulario público |
 
 - **Ninguna app nace habilitada**, tampoco el IDE Online C23: una cuenta nueva solo tiene Soporte,

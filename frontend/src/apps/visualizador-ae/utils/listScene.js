@@ -17,7 +17,7 @@ import { defaultLinks } from './linkedListEngine.js';
 
 // Medidas en unidades de la escena (1 = 1 px con zoom 100 %).
 const PAD = 24;
-const NODE_H = 46;
+export const NODE_H = 46;
 const PTR_CELL_W = 44;
 const EDGE_GAP = 58;
 const BADGE_H = 20;
@@ -298,7 +298,7 @@ function nullItems(items, n, alpha) {
 }
 
 // Flecha recta en cualquier dirección: línea y punta triangular.
-function arrowItems(items, x1, y1, x2, y2, { stroke = 'edge', lw = 2, dash = null, alpha = 1 } = {}) {
+export function arrowItems(items, x1, y1, x2, y2, { stroke = 'edge', lw = 2, dash = null, alpha = 1 } = {}) {
   const len = Math.hypot(x2 - x1, y2 - y1);
   if (len < 2) return;
   const ux = (x2 - x1) / len;
@@ -445,7 +445,7 @@ function union(a, b) {
   return [...keys].map((k) => [k, a?.[k], b?.[k]]);
 }
 
-function emptyItems(items, rows, alpha) {
+export function emptyItems(items, rows, alpha) {
   for (const row of rows) {
     const w = badgeWidth(row.text);
     badgeItems(items, { x: PAD, y: row.cy - BADGE_H / 2, w, text: row.text, style: row.style }, alpha);
@@ -643,6 +643,10 @@ export function makePalette(cssVar, light) {
     foundGlow: 'rgba(16, 185, 129, 0.3)',
     removingStroke: danger,
     removingGlow: 'rgba(239, 68, 68, 0.28)',
+    // Elemento elegido con un clic (selection.js).
+    selectedStroke: v('--accent', '#78aad9'),
+    selectedGlow: 'rgba(120, 170, 217, 0.4)',
+    barSelected: v('--accent', '#78aad9'),
     // Ordenamiento (arrayScene.js).
     minStroke: '#a855f7',
     minGlow: 'rgba(168, 85, 247, 0.3)',

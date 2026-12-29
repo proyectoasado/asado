@@ -55,6 +55,9 @@
           :placeholder="requiresCode ? 'Código provisto por tu docente o institución' : 'Si te dieron uno, ingresalo'"
           :required="requiresCode"
         />
+        <p v-if="requiresCode && contactEmail" class="code-help">
+          ¿No tenés código? Es gratuito: <a :href="codeRequestLink(contactEmail)">pedilo a {{ contactEmail }}</a>.
+        </p>
       </div>
 
       <PasswordFields
@@ -95,6 +98,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { codeRequestLink } from '@/platform/utils/registrationCode';
 import AppModal from '@/shared/components/AppModal.vue';
 import CaptchaWidget from '@/shared/components/CaptchaWidget.vue';
 import AsadoNote from '@/shared/components/brand/AsadoNote.vue';
@@ -113,6 +117,7 @@ const email = ref('');
 const regCode = ref('');
 // El panel de asado decide si registrarse exige un código.
 const requiresCode = computed(() => authStore.config.registration_requires_code !== false);
+const contactEmail = computed(() => authStore.config.registration_contact_email || '');
 const password = ref('');
 const passwordConfirm = ref('');
 const passwordValid = ref(false);
@@ -190,6 +195,17 @@ async function handleSubmit() {
   border-color: var(--accent);
 }
 
+.code-help {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.code-help a {
+  color: var(--accent);
+  font-weight: 600;
+}
 
 .alert-error {
   background: rgba(239, 68, 68, 0.15);

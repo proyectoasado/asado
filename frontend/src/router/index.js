@@ -8,6 +8,11 @@ import SupportView from '@/platform/views/SupportView.vue';
 import CoursesView from '@/platform/views/CoursesView.vue';
 import EmailLinkView from '@/platform/views/EmailLinkView.vue';
 import { useAuthStore } from '@/shared/stores/auth';
+import { APP_PAGES, SITE } from '@/platform/data/apps';
+
+// Sin sesión, el título es el de la presentación pública (el que ven los
+// buscadores); con sesión, el nombre corto.
+const appTitle = id => auth => (auth.isLoggedIn ? APP_PAGES[id].name : APP_PAGES[id].title);
 
 const router = createRouter({
   history: createWebHistory(),
@@ -18,28 +23,28 @@ const router = createRouter({
       name: 'inicio',
       component: HomeView,
       // El título depende de si hay sesión (ver App.vue).
-      meta: { guestTo: '/ide-c23', title: auth => (auth.isLoggedIn ? 'asado' : 'Iniciar sesión en asado') }
+      meta: { guestTo: '/ide-c23', title: auth => (auth.isLoggedIn ? 'asado' : SITE.title) }
     },
     {
       // App IDE Online C23 (también la entrada de los invitados).
       path: '/ide-c23',
       name: 'ide',
       component: IdeView,
-      meta: { app: 'ide', title: 'IDE Online C23' }
+      meta: { app: 'ide', title: appTitle('ide') }
     },
     {
       // App Pampero SQL (laboratorio de consultas; también admite invitados).
       path: '/pampero-sql',
       name: 'pampero-sql',
       component: () => import('@/apps/pampero-sql/views/PamperoSqlView.vue'),
-      meta: { app: 'pampero-sql', title: 'Pampero SQL' }
+      meta: { app: 'pampero-sql', title: appTitle('pampero-sql') }
     },
     {
       // App Visualizador Algoritmos y Estructuras (también admite invitados).
       path: '/visualizador-ae',
       name: 'visualizador-ae',
       component: () => import('@/apps/visualizador-ae/views/VisualizerView.vue'),
-      meta: { app: 'visualizador-ae', title: 'Visualizador Algoritmos y Estructuras' }
+      meta: { app: 'visualizador-ae', title: appTitle('visualizador-ae') }
     },
     {
       // Panel de Pampero SQL: admins de asado, admins de la app y docentes.

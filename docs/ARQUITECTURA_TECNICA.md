@@ -23,6 +23,9 @@ Explica cómo están construidas la plataforma y sus aplicaciones, qué bibliote
 9. [Configuración por variables de entorno](#9-configuración-por-variables-de-entorno)
 10. [Operación y mantenimiento](#10-operación-y-mantenimiento)
 11. [Checklist de despliegue seguro](#11-checklist-de-despliegue-seguro)
+12. [Apéndice: algoritmos de grafos del Visualizador](#apéndice-algoritmos-de-grafos-del-visualizador)
+13. [Apéndice: tablas hash del Visualizador](#apéndice-tablas-hash-del-visualizador)
+14. [Apéndice: glosario](#apéndice-glosario)
 
 ---
 
@@ -1140,6 +1143,288 @@ aleatorios, y los elimina al terminar (`trap`). Requiere `gcc-14`,
 
 ---
 
+## Apéndice: algoritmos de grafos del Visualizador
+
+Pseudocódigo de los algoritmos que anima el Visualizador Algoritmos y Estructuras. La
+implementación está en `frontend/src/apps/visualizador-ae/utils/graphEngine.js`.
+
+Todos trabajan sobre **listas de adyacencia**: `G.ady[u]` es la lista de los adyacentes de `u`, en el
+orden en que se agregaron las aristas, y ese orden define el del recorrido. En un grafo no dirigido
+cada arista está en las dos listas. En uno ponderado, cada elemento de la lista guarda también el
+peso `w`. `V` es la cantidad de vértices y `E`, la de aristas.
+
+### Recorrido en anchura (BFS)
+
+Usa una cola y no es recursivo. Se distinguen dos marcas:
+
+- **descubierto**: el vértice ya entró en la cola. Evita encolarlo dos veces.
+- **visitado**: el vértice salió de la cola y se hizo con él la operación del recorrido (por
+  ejemplo, mostrarlo).
+
+```
+BFS(G, origen)
+    para cada vértice v de G
+        descubierto[v] ← falso
+        visitado[v] ← falso
+
+    descubierto[origen] ← verdadero
+    encolar(cola, origen)
+
+    mientras cola no esté vacía
+        u ← desencolar(cola)
+        visitar(u)
+        visitado[u] ← verdadero
+        para cada v en G.ady[u]
+            si no descubierto[v]
+                descubierto[v] ← verdadero
+                encolar(cola, v)
+```
+
+Costo: O(V + E). Visita solo los vértices alcanzables desde el origen.
+
+### Recorrido en profundidad (DFS)
+
+Recursivo, con una lista de visitados. La pila es la de las llamadas.
+
+```
+DFS(G, origen)
+    para cada vértice v de G
+        visitado[v] ← falso
+    DFS_visitar(G, origen, visitado)
+
+DFS_visitar(G, u, visitado)
+    visitado[u] ← verdadero
+    visitar(u)
+    para cada v en G.ady[u]
+        si no visitado[v]
+            DFS_visitar(G, v, visitado)
+```
+
+Costo: O(V + E). Visita solo los vértices alcanzables desde el origen.
+
+### Camino con menos aristas entre dos vértices
+
+Es BFS con una tabla: al descubrir un vértice se anota su **distancia** desde el origen (cantidad de
+aristas) y el **anterior**, desde el que se llegó. No tiene en cuenta los pesos.
+
+```
+CAMINO_MENOS_ARISTAS(G, origen, destino)
+    para cada vértice v de G
+        descubierto[v] ← falso
+        distancia[v] ← ∞
+        anterior[v] ← NULO
+
+    descubierto[origen] ← verdadero
+    distancia[origen] ← 0
+    encolar(cola, origen)
+
+    mientras cola no esté vacía y no descubierto[destino]
+        u ← desencolar(cola)
+        para cada v en G.ady[u]
+            si no descubierto[v]
+                descubierto[v] ← verdadero
+                distancia[v] ← distancia[u] + 1
+                anterior[v] ← u
+                encolar(cola, v)
+
+    si no descubierto[destino]
+        devolver "no hay camino"
+    devolver RECONSTRUIR_CAMINO(anterior, destino)
+```
+
+BFS descubre los vértices en orden de distancia, así que la del destino ya es la mínima cuando se lo
+descubre y no hace falta seguir. La animación corta en ese momento, sin terminar la lista de `u`.
+
+Costo: O(V + E).
+
+### Reconstrucción del camino
+
+La usan el camino con menos aristas y Dijkstra. Recorre la tabla desde el destino hacia el origen, el
+único vértice del camino sin anterior.
+
+```
+RECONSTRUIR_CAMINO(anterior, destino)
+    camino ← lista vacía
+    v ← destino
+    mientras v ≠ NULO
+        insertar v al principio de camino
+        v ← anterior[v]
+    devolver camino
+```
+
+Costo: O(V).
+
+### Caminos mínimos: Dijkstra
+
+Requiere un grafo ponderado **sin pesos negativos**. El vértice de menor distancia se busca con un
+recorrido lineal de la tabla, sin cola de prioridad.
+
+```
+DIJKSTRA(G, origen)
+    para cada vértice v de G
+        visitado[v] ← falso
+        d[v] ← ∞
+        anterior[v] ← NULO
+    d[origen] ← 0
+
+    repetir
+        u ← MENOR_NO_VISITADO(G, d, visitado)
+        si u = NULO
+            terminar
+        visitado[u] ← verdadero              // d[u] ya es definitiva
+        para cada (v, w) en G.ady[u]
+            si no visitado[v] y d[u] + w < d[v]
+                d[v] ← d[u] + w
+                anterior[v] ← u
+
+    devolver d, anterior
+
+MENOR_NO_VISITADO(G, d, visitado)
+    menor ← NULO
+    para cada vértice v de G
+        si no visitado[v] y d[v] < ∞
+            si menor = NULO o d[v] < d[menor]
+                menor ← v
+    devolver menor
+```
+
+`MENOR_NO_VISITADO` devuelve `NULO` cuando no quedan vértices por visitar o los que quedan no son
+alcanzables (`d = ∞`). Con distancias iguales elige el vértice que se agregó primero al grafo. El
+camino a un destino es `RECONSTRUIR_CAMINO(anterior, destino)` si `d[destino] < ∞`; si no, no hay
+camino.
+
+Costo: O(V² + E), que es O(V²) porque no hay aristas repetidas.
+
+---
+
+## Apéndice: tablas hash del Visualizador
+
+Pseudocódigo de las operaciones que anima el Visualizador Algoritmos y Estructuras. La implementación
+está en `frontend/src/apps/visualizador-ae/utils/hashEngine.js`.
+
+`T` es una tabla de `m` casillas, de 0 a m − 1, con `n` claves enteras sin repetidos. La función de
+hash es `h(k) = k mod m`, siempre entre 0 y m − 1. El **factor de carga** es `α = n / m`; las lápidas
+no cuentan.
+
+### Encadenamiento
+
+`T[i]` apunta al primer nodo de una lista enlazada simple, o es `NULO`.
+
+```
+BUSCAR(T, k)
+    nodo ← T[h(k)]
+    mientras nodo ≠ NULO y nodo.clave ≠ k
+        nodo ← nodo.siguiente
+    devolver nodo                              // NULO si no está
+
+INSERTAR(T, k)
+    i ← h(k)
+    anterior ← NULO
+    nodo ← T[i]
+    mientras nodo ≠ NULO
+        si nodo.clave = k
+            terminar                           // ya está
+        anterior ← nodo
+        nodo ← nodo.siguiente
+    nuevo ← crear nodo con clave k y siguiente NULO
+    si anterior = NULO
+        T[i] ← nuevo
+    si no
+        anterior.siguiente ← nuevo
+    n ← n + 1
+    si n / m > umbral
+        REDIMENSIONAR(T)
+
+ELIMINAR(T, k)
+    i ← h(k)
+    anterior ← NULO
+    nodo ← T[i]
+    mientras nodo ≠ NULO y nodo.clave ≠ k
+        anterior ← nodo
+        nodo ← nodo.siguiente
+    si nodo = NULO
+        terminar                               // no está
+    si anterior = NULO
+        T[i] ← nodo.siguiente
+    si no
+        anterior.siguiente ← nodo.siguiente
+    liberar nodo
+    n ← n − 1
+```
+
+### Direccionamiento abierto con sondeo lineal
+
+Cada casilla está vacía, tiene una clave o tiene una **lápida**, la marca de una clave eliminada. Una
+casilla vacía corta el sondeo; una lápida, no.
+
+```
+BUSCAR(T, k)
+    para j desde 0 hasta m − 1
+        i ← (h(k) + j) mod m
+        si T[i] está vacía
+            devolver NO_ESTÁ
+        si T[i] no es lápida y T[i] = k
+            devolver i
+    devolver NO_ESTÁ
+
+INSERTAR(T, k)
+    libre ← NINGUNA
+    para j desde 0 hasta m − 1
+        i ← (h(k) + j) mod m
+        si T[i] está vacía
+            si libre = NINGUNA
+                libre ← i
+            cortar el ciclo
+        si T[i] es lápida
+            si libre = NINGUNA
+                libre ← i                      // se reusa, pero k puede estar más adelante
+        si no, si T[i] = k
+            terminar                           // ya está
+    T[libre] ← k
+    n ← n + 1
+    si n / m > umbral
+        REDIMENSIONAR(T)
+
+ELIMINAR(T, k)
+    i ← BUSCAR(T, k)
+    si i ≠ NO_ESTÁ
+        T[i] ← LÁPIDA
+        n ← n − 1
+```
+
+El umbral es siempre menor que 1, así que al insertar hay al menos una casilla sin clave.
+
+### Redimensión
+
+```
+REDIMENSIONAR(T)
+    m' ← tamaño elegido, con m' > m              // sugerido: el primo siguiente a 2m
+    T' ← tabla de m' casillas vacías
+    para cada casilla i de T, de 0 a m − 1
+        para cada clave k de T[i]              // las lápidas no se copian
+            ubicar k en T' con h(k) = k mod m'
+    T ← T'
+    m ← m'
+```
+
+La tabla empieza con 3 casillas y, con los tamaños sugeridos, crece a 7, 17, 37 y 79. El visualizador
+admite cualquier tamaño mayor que el actual, hasta 100 casillas. Si con el elegido α sigue por encima del
+umbral, la próxima inserción vuelve a redimensionar.
+
+### Costos
+
+| Operación | Promedio | Peor caso |
+|---|---|---|
+| Buscar, insertar y eliminar con encadenamiento | O(1 + α) | O(n) |
+| Buscar, insertar y eliminar con sondeo lineal | O(1) con α acotado y pocas lápidas | O(m) |
+| Redimensionar | O(n + m) | O(m + n²) con sondeo lineal |
+
+El costo promedio supone que h reparte las claves de manera uniforme. Si el tamaño al menos se
+duplica en cada redimensión, su costo se reparte entre las inserciones: O(1) amortizado en promedio. Con
+tamaños apenas mayores que el actual eso se pierde.
+
+---
+
 ## Apéndice: glosario
 
 - **IOLoop**: bucle de eventos de Tornado.
@@ -1156,4 +1441,4 @@ aleatorios, y los elimina al terminar (`trap`). Requiere `gcc-14`,
 
 ---
 
-*Última actualización: noviembre de 2026.*
+*Última actualización: diciembre de 2026.*

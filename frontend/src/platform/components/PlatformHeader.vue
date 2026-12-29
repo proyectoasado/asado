@@ -22,6 +22,20 @@
         <router-link to="/soporte" class="nav-link">Soporte</router-link>
       </template>
 
+      <!-- Sin sesión, en las páginas de la plataforma: enlace al código. -->
+      <a
+        v-if="sourceUrl"
+        :href="sourceUrl"
+        class="nav-source"
+        target="_blank"
+        rel="noopener"
+        title="Código fuente"
+        aria-label="Código fuente"
+      >
+        <GitHubIcon />
+        <span>Código fuente</span>
+      </a>
+
       <template v-if="!authStore.isLoggedIn">
         <router-link :to="{ path: '/', query: { ingresar: 1 } }" class="btn btn-secondary btn-sm">Ingresar</router-link>
         <router-link
@@ -53,6 +67,7 @@ import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/shared/stores/auth';
 import AppSwitcher from '@/shared/components/AppSwitcher.vue';
 import UserMenu from '@/shared/components/UserMenu.vue';
+import GitHubIcon from '@/shared/components/brand/GitHubIcon.vue';
 import asadoIcon from '@/assets/brand/asado-icon.png';
 
 const props = defineProps({
@@ -69,6 +84,9 @@ const guestAppName = computed(
 );
 // Un invitado no tiene inicio de asado: la marca no es un enlace.
 const brandIsLink = computed(() => !(props.appName && authStore.isGuest));
+const sourceUrl = computed(
+  () => (!props.appName && !authStore.isLoggedIn && authStore.config.source_code_url) || ''
+);
 // Con cuenta y dentro de una app, Novedades y Soporte van en el menú de usuario.
 const linksInMenu = computed(() => Boolean(props.appName) && authStore.isLoggedIn && !authStore.isGuest);
 </script>
@@ -157,12 +175,25 @@ const linksInMenu = computed(() => Boolean(props.appName) && authStore.isLoggedI
   color: var(--accent);
 }
 
+.nav-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-main);
+  text-decoration: none;
+}
+
+.nav-source:hover {
+  color: var(--accent);
+}
+
 .platform-nav .btn {
   text-decoration: none;
 }
 
 @media (max-width: 560px) {
-  .nav-link {
+  .nav-link,
+  .nav-source span {
     display: none;
   }
 }

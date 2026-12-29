@@ -269,6 +269,147 @@ describe('servidor de Visualizador Algoritmos y Estructuras', () => {
     }).ok, true);
   });
 
+  test('árboles ABB y AVL: sin repetidos, hasta 63 nodos y el AVL balanceado', () => {
+    const tree = (values) => values.map((value, i) => ({ id: `t${i}`, value }));
+    const check = (structureType, nodes, extra = {}) => validateWorkspacePayload({
+      name: 'Árbol',
+      structure_type: structureType,
+      config: { valueType: 'int' },
+      state: { nodes },
+      ...extra
+    });
+    const ok = check('avl', tree([50, 30, 70]), {
+      config: { valueType: 'int', replacement: 'predecessor', hasTail: true },
+      history: [{
+        op: 'remove',
+        label: 'Eliminar: 20',
+        params: { value: 20, replacement: 'predecessor', extra: 'x' },
+        before: tree([50, 30, 20, 70]),
+        after: tree([50, 30, 70])
+      }]
+    });
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.value.config, { valueType: 'int', replacement: 'predecessor' });
+    assert.deepEqual(ok.value.history[0].params, { value: 20, replacement: 'predecessor' });
+    assert.equal(check('bst', [], { config: { valueType: 'text', replacement: 'otro' } }).value.config.replacement, 'successor');
+
+    const range = (n) => Array.from({ length: n }, (_, i) => i);
+    assert.equal(check('bst', tree(range(63))).ok, true);
+    assert.equal(check('bst', tree(range(64))).ok, false);
+    assert.equal(check('bst', tree([5, 3, 5])).ok, false);
+    assert.equal(check('bst', tree([1, 2, 3])).ok, true);
+    assert.equal(check('avl', tree([1, 2, 3])).ok, false);
+    // También se validan los estados guardados en el historial.
+    assert.equal(check('avl', [], {
+      history: [{ op: 'clear', label: 'Vaciar', before: tree([1, 2, 3]), after: [] }]
+    }).ok, false);
+  });
+
+  test('heap y top-k: claves enteras, propiedad de heap y límites', () => {
+    const keys = (values) => values.map((value, i) => ({ id: `h${i}`, value }));
+    const check = (structureType, config, values, history = []) => validateWorkspacePayload({
+      name: 'Heap',
+      structure_type: structureType,
+      config: { valueType: 'int', ...config },
+      state: { nodes: keys(values) },
+      history
+    });
+    const ok = check('heap', { kind: 'max', hasTail: true }, [9, 9, 4], [
+      { op: 'extract', label: 'Extraer máximo: 10', before: keys([10, 9, 4, 9]), after: keys([9, 9, 4]) }
+    ]);
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.value.config, { valueType: 'int', kind: 'max' });
+    assert.equal(check('heap', { kind: 'min' }, [9, 4]).ok, false);
+    assert.equal(check('heap', { kind: 'otro' }, [4, 9]).value.config.kind, 'min');
+    assert.equal(check('heap', { valueType: 'text' }, []).ok, false);
+    const range = (n) => Array.from({ length: n }, (_, i) => i);
+    assert.equal(check('heap', {}, range(31)).ok, true);
+    assert.equal(check('heap', {}, range(32)).ok, false);
+    assert.equal(check('heap', {}, [], [{ op: 'clear', label: 'Vaciar', before: keys([2, 1]), after: [] }]).ok, false);
+
+    // La entrada de top-k no tiene orden.
+    assert.deepEqual(check('top_k', { k: 5, order: 'smallest' }, [9, 1, 5]).value.config, { valueType: 'int', k: 5, order: 'smallest' });
+    assert.deepEqual(check('top_k', { k: 99, order: 'x' }, []).value.config, { valueType: 'int', k: 3, order: 'largest' });
+    assert.equal(check('top_k', {}, range(31)).ok, false);
+  });
+
+  test('tabla hash: cada clave en la casilla donde se la busca', () => {
+    // 'x' es una lápida; el resto, las claves de cada casilla.
+    const table = (cells, m = 7) => Array.from({ length: m }, (_, i) => ({
+      keys: (Array.isArray(cells[i]) ? cells[i] : []).map((value) => ({ id: `k${value}`, value })), deleted: cells[i] === 'x'
+    }));
+    const check = (config, nodes, history = []) => validateWorkspacePayload({
+      name: 'Hash', structure_type: 'hash_table', config: { valueType: 'int', ...config }, state: { nodes }, history
+    });
+    const linear = { collision: 'linear' };
+    const chained = table({ 3: [10, 24], 4: [-3] });
+    const ok = check({ threshold: 2, extra: 1 }, chained, [{
+      op: 'insert', label: 'Insertar: 24', params: { value: 24, threshold: 2, size: 7, extra: 1 }, before: table({ 1: [10], 0: [-3] }, 3), after: chained
+    }]);
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.value.config, { valueType: 'int', collision: 'chaining', threshold: 2, resizeTo: null });
+    assert.deepEqual(ok.value.state.nodes, chained);
+    assert.deepEqual(ok.value.history[0].params, { value: 24, threshold: 2, size: 7 });
+    assert.deepEqual(check({ ...linear, threshold: 2 }, []).value.config, { valueType: 'int', collision: 'linear', threshold: 0.7, resizeTo: null });
+    assert.equal(check({ resizeTo: 50 }, []).value.config.resizeTo, 50);
+    assert.equal(check({ resizeTo: 101 }, []).value.config.resizeTo, null);
+
+    // El sondeo pasa por lápidas y da la vuelta, pero no saltea vacías.
+    assert.equal(check(linear, table({ 6: [6], 0: 'x', 1: [13] })).ok, true);
+    assert.equal(check(linear, table({ 6: [6], 1: [13] })).ok, false);
+    assert.equal(check(linear, chained).ok, false);
+    assert.equal(check({}, table({ 3: [10], 4: [24] })).ok, false);
+    assert.equal(check({}, table({ 0: 'x' })).ok, false);
+    assert.equal(check({}, table({ 3: [10, 10] })).ok, false);
+    assert.equal(check({}, table({}, 2)).ok, false);
+    assert.equal(check({}, table({}, 101)).ok, false);
+    assert.equal(check({}, table({}, 100)).ok, true);
+    assert.equal(check({}, [null]).ok, false);
+    assert.equal(check({}, table({ 0: Array.from({ length: 31 }, (_, i) => i * 7) })).ok, false);
+    assert.equal(check({ valueType: 'text' }, []).ok, false);
+    assert.equal(check({}, [], [{ op: 'clear', label: 'Vaciar', before: table({ 1: [10] }), after: [] }]).ok, false);
+  });
+
+  test('grafo: listas de adyacencia coherentes con el tipo', () => {
+    const vertex = (id, adj = [], extra = {}) => ({ id, value: id.toUpperCase(), x: 10, y: 20, adj, ...extra });
+    const check = (config, nodes, history = []) => validateWorkspacePayload({
+      name: 'Grafo', structure_type: 'graph', config: { valueType: 'text', ...config }, state: { nodes }, history
+    });
+    const pair = [vertex('a', [{ to: 'b', w: 4, extra: 1 }], { x: -120, y: -35 }), vertex('b', [{ to: 'a', w: 4 }], { x: 5000, y: 'x' })];
+    const ok = check({ weighted: true, view: 'matrix' }, pair, [{
+      op: 'addEdge', label: 'Agregar arista A – B (4)', params: { from: 'A', to: 'B', weight: 4, extra: 1 },
+      before: [vertex('a'), vertex('b')], after: pair
+    }]);
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.value.config, { valueType: 'text', directed: false, weighted: true, view: 'matrix' });
+    // Las posiciones pueden ser negativas: el dibujo se extiende para todos lados.
+    assert.deepEqual([ok.value.state.nodes[0].x, ok.value.state.nodes[0].y], [-120, -35]);
+    assert.deepEqual(ok.value.state.nodes[1], { id: 'b', value: 'B', x: 2000, y: 0, adj: [{ to: 'a', w: 4 }] });
+    assert.deepEqual(ok.value.history[0].params, { from: 'A', to: 'B', weight: 4 });
+    assert.deepEqual(ok.value.history[0].after, ok.value.state.nodes);
+    // Sin pesos, todas valen 1.
+    assert.equal(check({}, pair).value.state.nodes[0].adj[0].w, 1);
+
+    const oneWay = [vertex('a', [{ to: 'b', w: 1 }]), vertex('b')];
+    assert.equal(check({ directed: true }, oneWay).ok, true);
+    const invalid = [
+      oneWay,
+      [vertex('a', [{ to: 'z', w: 1 }])],
+      [vertex('a', [{ to: 'a', w: 1 }])],
+      [vertex('a'), vertex('a')],
+      [vertex('a'), vertex('b', [], { value: 'A' })],
+      [vertex('a', [], { value: 'LARGO' })],
+      [vertex('a', null, { adj: 'x' })],
+      [null],
+      Array.from({ length: 16 }, (_, i) => vertex(`v${i}`, [], { value: String(i) }))
+    ];
+    for (const nodes of invalid) assert.equal(check({}, nodes).ok, false);
+    const repeated = [vertex('a', [{ to: 'b', w: 1 }, { to: 'b', w: 1 }]), vertex('b')];
+    assert.equal(check({ directed: true }, repeated).ok, false);
+    assert.equal(check({ directed: true, weighted: true }, [vertex('a', [{ to: 'b', w: 1000 }]), vertex('b')]).ok, false);
+    assert.equal(check({}, [], [{ op: 'clear', label: 'Vaciar', before: oneWay, after: [] }]).ok, false);
+  });
+
   test('CRUD de workspaces y aislamiento entre usuarios', async () => {
     const payload = {
       name: 'TP1 Listas',

@@ -7,7 +7,7 @@
 import { badgeItems, badgeWidth, contentBounds, easeInOut } from './listScene.js';
 
 const PAD = 24;
-const CELL_H = 40;
+export const CELL_H = 40;
 const GAP = 8;
 const VALUE_FONT = 14;
 const SMALL_FONT = 11;
@@ -28,8 +28,8 @@ const DIP = 52;
 
 const MARKER_STYLES = { i: 'head', j: 'curr', min: 'prev', max: 'prev', key: 'tail' };
 const MARKER_ORDER = ['i', 'j', 'min', 'max'];
-const STATES = { compare: 'active', swap: 'new', min: 'min', key: 'key' };
-const BAR_COLORS = { compare: 'barActive', swap: 'barSwap', min: 'barMin', key: 'barKey' };
+const STATES = { compare: 'active', swap: 'new', min: 'min', key: 'key', selected: 'selected' };
+const BAR_COLORS = { compare: 'barActive', swap: 'barSwap', min: 'barMin', key: 'barKey', selected: 'barSelected' };
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
