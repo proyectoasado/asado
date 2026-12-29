@@ -18,6 +18,67 @@
 // arreglo, con la misma versión que VERSION.
 export const RELEASES = [
   {
+    version: '0.2.0',
+    date: '2026-12-29',
+    title: 'Árboles, heap, tablas hash y grafos en el Visualizador Algoritmos y Estructuras',
+    summary:
+      'El Visualizador Algoritmos y Estructuras incorpora árboles binarios de búsqueda y AVL, heap, top-k, ' +
+      'tablas hash y grafos, animados paso a paso, y mejoras en el visor y en el manejo de archivos.',
+    sections: [
+      {
+        icon: '🔥',
+        title: 'Plataforma',
+        items: [
+          'Inicio renovado: cada aplicación se presenta con una captura, sus temas y sus funciones principales.',
+          'Cada institución puede elegir si los buscadores indexan las páginas públicas de su instalación.'
+        ]
+      },
+      {
+        icon: '🌳',
+        title: 'Árboles',
+        items: [
+          'Árboles binarios de búsqueda y AVL, con enteros o texto: inserción, eliminación, búsqueda y recorridos inorden, preorden, postorden y por niveles.',
+          'En los AVL se muestran la altura y el factor de equilibrio de cada nodo, y las rotaciones simples y dobles.',
+          'Al eliminar un nodo con dos hijos se elige si lo reemplaza el menor de los mayores o el mayor de los menores.'
+        ]
+      },
+      {
+        icon: '🔺',
+        title: 'Heap y top-k',
+        items: [
+          'Heap como cola de prioridad, de mínimos o de máximos, visto a la vez como árbol y como arreglo: inserción, extracción y consulta del extremo.',
+          'Top-k: búsqueda de las k claves mayores o menores de una entrada con un heap de tamaño k.'
+        ]
+      },
+      {
+        icon: '🗂️',
+        title: 'Tablas hash',
+        items: [
+          'Resolución de colisiones por encadenamiento o por sondeo lineal con lápidas: inserción, búsqueda y eliminación.',
+          'El factor de carga y el umbral están siempre a la vista. Al superar el umbral, la tabla se redimensiona y se muestra la reubicación de cada clave; el umbral y el tamaño nuevo son configurables.'
+        ]
+      },
+      {
+        icon: '🕸️',
+        title: 'Grafos',
+        items: [
+          'Grafos dirigidos o no dirigidos, con o sin pesos, representados con listas de adyacencia y con la matriz de adyacencia como vista alternativa. Los vértices se acomodan arrastrándolos.',
+          'Recorridos en anchura (BFS) y en profundidad (DFS), camino con menos aristas entre dos vértices y caminos mínimos con Dijkstra.',
+          'Al seleccionar un vértice se destacan sus adyacentes y se informa su grado.'
+        ]
+      },
+      {
+        icon: '🧩',
+        title: 'Visor y archivos',
+        items: [
+          'En todas las estructuras, un clic en un elemento lo destaca y un clic afuera quita las marcas. Las descargas en PNG y SVG conservan lo que se ve.',
+          'El historial de operaciones aparece minimizado y se abre desde su título, lo que deja más espacio para el dibujo.',
+          'Las confirmaciones se muestran en una ventana propia. Al pasar a otro archivo con cambios sin guardar, permite guardarlos, descartarlos o cancelar.'
+        ]
+      }
+    ]
+  },
+  {
     version: '0.1.1',
     date: '2026-12-21',
     title: 'Mejoras en la terminal del IDE Online C23',

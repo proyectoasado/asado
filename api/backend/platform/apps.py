@@ -80,7 +80,7 @@ APPS: Dict[str, Dict] = {
         "guest_max_uses": "VISUALIZADOR_AE_GUEST_MAX_SAVES",
         "guest_usage_label": "guardados",
         # Debe coincidir con apps/visualizador-ae/version.json.
-        "version": "0.1.0",
+        "version": "0.2.0",
         "backend_url": config.VISUALIZADOR_AE_API_URL,
         "guest_usage_routes": [
             ("POST", r"/api/workspaces"),
