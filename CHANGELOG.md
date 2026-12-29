@@ -36,9 +36,23 @@ en `/novedades` (`frontend/src/platform/data/releases.js`).
   informa su grado.
 - Un grafo se guarda como sus vértices con la lista de adyacencia de cada uno, sin migración; el
   backend valida etiquetas, aristas y que en un no dirigido cada una esté en las dos listas.
-- Pseudocódigo de los algoritmos de grafos en `docs/ARQUITECTURA_TECNICA.md`.
+- Tablas hash (`hash_table`), en un tipo de archivo propio: claves enteras con h(k) = k mod m, con
+  encadenamiento (lista simple por casilla, inserción al final) o sondeo lineal con lápidas. Insertar,
+  buscar y eliminar. Motor en `utils/hashEngine.js` y dibujo en `utils/hashScene.js`.
+- Tablas hash: el factor de carga (n / m, sin contar las lápidas) y el umbral están siempre sobre el
+  visor. La tabla empieza con 3 casillas; al superarlo en una inserción pasa al tamaño indicado en
+  "Redimensionar a" (se sugiere el primo siguiente a 2m; se admite cualquiera mayor que el actual, hasta
+  100) y se ve la reubicación de cada clave, con las dos tablas a la vista. El umbral y el tamaño quedan
+  en cada entrada del historial.
+- Una tabla hash se guarda como sus casillas, sin migración; el backend valida que cada clave esté
+  donde el método la busca.
+- Pseudocódigo de las tablas hash y de los algoritmos de grafos en `docs/ARQUITECTURA_TECNICA.md`.
 - Historial de operaciones minimizado por defecto; se abre y se cierra desde su título y la elección
   se recuerda en el navegador. Deshacer y rehacer quedan siempre a la vista.
+- Confirmaciones en una ventana modal propia en lugar de los carteles del navegador
+  (`frontend/src/shared/components/ConfirmDialog.vue`): cambiar de modo, eliminar y ponerle nombre a un
+  archivo. Con cambios sin guardar se puede guardar y continuar, descartarlos o cancelar, también al
+  crear o importar un archivo (antes se perdían sin aviso).
 - Visor (todas las estructuras): un clic en un elemento destaca solo ese, y un clic afuera (o
   Escape) quita todas las marcas, incluida la del último insertado y el color de los ya ordenados.
   Las descargas en PNG y SVG salen igual que la vista. Vale para el paso que se está viendo

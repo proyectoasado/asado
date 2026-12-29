@@ -43,7 +43,7 @@
 
     <!-- Contadores y variables del algoritmo (ordenamiento). -->
     <div v-if="stats.length" class="stats-strip" aria-live="polite">
-      <span v-for="s in stats" :key="s.label" class="stat">
+      <span v-for="s in stats" :key="s.label" class="stat" :class="{ alert: s.alert }">
         {{ s.label }}: <strong>{{ s.value }}</strong>
       </span>
     </div>
@@ -122,6 +122,8 @@ import { layoutArrayStep, renderArrayFrame } from '../utils/arrayScene';
 import { elementAt, withSelection } from '../utils/selection';
 import { clampPosition, vertexInfo } from '../utils/graphEngine';
 import { VERTEX_R, layoutGraphStep, renderGraphFrame, selectVertex, vertexAt } from '../utils/graphScene';
+import { keyInfo } from '../utils/hashEngine';
+import { layoutHashStep, renderHashFrame, selectKey } from '../utils/hashScene';
 import { layoutHeapStep, renderHeapFrame } from '../utils/heapScene';
 import { layoutTreeStep, renderTreeFrame } from '../utils/treeScene';
 
@@ -131,12 +133,13 @@ const PANEL_LABELS = {
   tree: 'Visualización del árbol',
   heap: 'Visualización del heap',
   topk: 'Visualización de top-k',
-  graph: 'Visualización del grafo'
+  graph: 'Visualización del grafo',
+  hash: 'Visualización de la tabla hash'
 };
 
 const props = defineProps({
   // 'list' (listas enlazadas), 'array' (ordenamiento), 'tree' (árboles),
-  // 'heap', 'topk' o 'graph'.
+  // 'heap', 'topk', 'graph' o 'hash'.
   kind: { type: String, default: 'list' },
   step: { type: Object, required: true },
   structureType: { type: String, default: '' },
@@ -149,7 +152,7 @@ const props = defineProps({
   fileName: { type: String, default: 'lista' },
   // Texto cuando no hay elementos.
   emptyHint: { type: String, default: 'Lista vacía sin centinela. Insertá un valor para crear el primer nodo.' },
-  // [{ label, value }] que se muestran sobre el dibujo (no se descargan).
+  // [{ label, value, alert }] que se muestran sobre el dibujo (no se descargan).
   stats: { type: Array, default: () => [] }
 });
 
@@ -234,7 +237,8 @@ const SCENES = {
     describe: vertexInfo,
     // Elemento que se puede arrastrar en ese punto.
     grab: vertexAt
-  }
+  },
+  hash: { layout: (step) => layoutHashStep(step), render: renderHashFrame, select: selectKey, describe: keyInfo }
 };
 const adapter = computed(() => SCENES[props.kind] || SCENES.list);
 // Elección hecha con un clic: { step, id }, con id null si se tocó afuera.
@@ -639,6 +643,11 @@ onBeforeUnmount(() => {
   background-color: var(--bg-darker);
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.stat.alert,
+.stat.alert strong {
+  color: var(--danger);
 }
 
 .stat strong {

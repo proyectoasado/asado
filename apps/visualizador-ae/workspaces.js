@@ -24,7 +24,8 @@ const ALLOWED_STRUCTURES = new Set([
   'avl',
   'heap',
   'top_k',
-  'graph'
+  'graph',
+  'hash_table'
 ]);
 
 // Árboles binarios de búsqueda y AVL: los nodos se guardan en preorden, sin
@@ -54,6 +55,16 @@ const VERTEX_LABEL_MAX_LENGTH = 3;
 const WEIGHT_LIMIT = 999;
 const POSITION_LIMIT = 2000;
 
+// Tabla hash de claves enteras, guardada como el arreglo de sus m casillas:
+// { keys: [{ id, value }], deleted }. Con sondeo lineal cada casilla tiene a lo
+// sumo una clave, y deleted marca una lápida. h(k) = k mod m.
+const MIN_TABLE_SIZE = 3;
+const MAX_TABLE_SIZE = 100;
+const MAX_HASH_KEYS = 30;
+const MIN_THRESHOLD = 0.5;
+// Por método: umbral por defecto y máximo del factor de carga.
+const COLLISION_METHODS = { chaining: { threshold: 1, max: 3 }, linear: { threshold: 0.7, max: 0.9 } };
+
 function validateNodeValue(raw, valueType) {
   if (valueType === 'int') {
     if (typeof raw === 'number' && Number.isInteger(raw) && raw >= INT_MIN && raw <= INT_MAX) {
@@ -75,6 +86,14 @@ function validateNodeValue(raw, valueType) {
     return { ok: false, error: 'Cada nodo debe tener texto de entre 1 y 6 caracteres.' };
   }
   return { ok: true, value: trimmed };
+}
+
+function validThreshold(raw, max) {
+  return typeof raw === 'number' && raw >= MIN_THRESHOLD && raw <= max;
+}
+
+function validResize(size) {
+  return Number.isInteger(size) && size > MIN_TABLE_SIZE && size <= MAX_TABLE_SIZE;
 }
 
 function sanitizeConfig(raw, structureType) {
@@ -124,6 +143,23 @@ function sanitizeConfig(raw, structureType) {
         directed: Boolean(raw.directed),
         weighted: Boolean(raw.weighted),
         view: raw.view === 'matrix' ? 'matrix' : 'lists'
+      }
+    };
+  }
+  if (structureType === 'hash_table') {
+    if (valueType !== 'int') {
+      return { ok: false, error: 'Las claves de la tabla hash tienen que ser enteras.' };
+    }
+    const collision = raw.collision === 'linear' ? 'linear' : 'chaining';
+    const { threshold, max } = COLLISION_METHODS[collision];
+    return {
+      ok: true,
+      value: {
+        valueType,
+        collision,
+        threshold: validThreshold(raw.threshold, max) ? raw.threshold : threshold,
+        // Tamaño elegido para la próxima redimensión; null, el sugerido.
+        resizeTo: validResize(raw.resizeTo) ? raw.resizeTo : null
       }
     };
   }
@@ -263,6 +299,41 @@ function sanitizeGraph(rawNodes, { directed, weighted }) {
   return { ok: true, value: nodes };
 }
 
+// Casillas de una tabla hash: cada clave tiene que estar donde la busca el
+// método (en la lista de h(k), o en un sondeo sin casillas vacías en el medio).
+function sanitizeTable(rawSlots, { collision }) {
+  const fail = (error) => ({ ok: false, error });
+  if (!Array.isArray(rawSlots)) return fail('La tabla debe ser un arreglo de casillas.');
+  // Archivo recién creado: la tabla vacía la arma el visualizador.
+  if (!rawSlots.length) return { ok: true, value: [] };
+  const m = rawSlots.length;
+  if (m < MIN_TABLE_SIZE || m > MAX_TABLE_SIZE) return fail('La cantidad de casillas de la tabla es inválida.');
+  const linear = collision === 'linear';
+  const values = new Set();
+  const slots = [];
+  for (const item of rawSlots) {
+    if (!item || typeof item !== 'object' || !Array.isArray(item.keys)) return fail('Formato de casilla inválido.');
+    const res = sanitizeNodes(item.keys, 'int');
+    if (!res.ok) return res;
+    const deleted = Boolean(item.deleted);
+    if (linear ? res.value.length + Number(deleted) > 1 : deleted) return fail('Formato de casilla inválido.');
+    for (const { value } of res.value) {
+      if (values.has(value)) return fail('La tabla hash no admite claves repetidas.');
+      values.add(value);
+    }
+    slots.push({ keys: res.value, deleted });
+  }
+  if (values.size > MAX_HASH_KEYS) return fail(`La tabla hash admite como máximo ${MAX_HASH_KEYS} claves.`);
+  for (let i = 0; i < m; i += 1) {
+    for (const { value } of slots[i].keys) {
+      let j = ((value % m) + m) % m;
+      while (linear && j !== i && (slots[j].deleted || slots[j].keys.length)) j = (j + 1) % m;
+      if (j !== i) return fail('Hay claves en una casilla que no les corresponde.');
+    }
+  }
+  return { ok: true, value: slots };
+}
+
 // cleanNodes sanea la lista de nodos según el tipo de estructura.
 function sanitizeState(rawState, cleanNodes) {
   if (!rawState || typeof rawState !== 'object' || Array.isArray(rawState)) {
@@ -323,6 +394,10 @@ function sanitizeHistory(rawHistory, valueType, cleanNodes) {
       if (typeof params[end] === 'string') cleanParams[end] = params[end].slice(0, VERTEX_LABEL_MAX_LENGTH);
     }
     if (Number.isInteger(params.weight)) cleanParams.weight = params.weight;
+    // Inserción en una tabla hash: umbral con el que se hizo y, si
+    // redimensionó, a cuántas casillas.
+    if (validResize(params.size)) cleanParams.size = params.size;
+    if (validThreshold(params.threshold, COLLISION_METHODS.chaining.max)) cleanParams.threshold = params.threshold;
 
     clean.push({
       id: typeof item.id === 'string' || typeof item.id === 'number' ? String(item.id).slice(0, 64) : undefined,
@@ -351,9 +426,11 @@ function validateWorkspacePayload(body) {
   }
   const cfg = sanitizeConfig(body.config, structureType);
   if (!cfg.ok) return cfg;
-  const cleanNodes = structureType === 'graph'
-    ? (raw) => sanitizeGraph(raw, cfg.value)
-    : (raw) => sanitizeNodes(raw, cfg.value.valueType);
+  const cleanNodes = (raw) => {
+    if (structureType === 'graph') return sanitizeGraph(raw, cfg.value);
+    if (structureType === 'hash_table') return sanitizeTable(raw, cfg.value);
+    return sanitizeNodes(raw, cfg.value.valueType);
+  };
   const st = sanitizeState(body.state ?? { nodes: [] }, cleanNodes);
   if (!st.ok) return st;
   if ((ARRAY_STRUCTURES.has(structureType) || structureType === 'top_k') && st.value.nodes.length > MAX_ARRAY_ELEMENTS) {
@@ -391,7 +468,10 @@ function toSummary(row) {
     name: row.name,
     structure_type: row.structure_type,
     config: row.config,
-    node_count: nodes.length,
+    // En una tabla hash los nodos son casillas: se cuentan las claves.
+    node_count: row.structure_type === 'hash_table'
+      ? nodes.reduce((total, slot) => total + slot.keys.length, 0)
+      : nodes.length,
     op_count: history.length,
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString()

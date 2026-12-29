@@ -219,7 +219,7 @@ export function selectVertex(model, id) {
   return out;
 }
 
-function boxItems(items, b, alpha) {
+export function boxItems(items, b, alpha) {
   if (b.state) {
     items.push({
       type: 'rect', x: b.x - 2, y: b.y - 2, w: b.w + 4, h: b.h + 4, r: b.r + 2,
@@ -237,7 +237,7 @@ function boxItems(items, b, alpha) {
 }
 
 // Curva cuadrática de a a b con control c, con punta si es dirigida.
-function curveItems(items, { a, b, c }, { stroke, lw, head, alpha }) {
+export function curveItems(items, { a, b, c }, { stroke, lw, head, alpha }) {
   const len = Math.hypot(b.x - c.x, b.y - c.y) || 1;
   const ux = (b.x - c.x) / len;
   const uy = (b.y - c.y) / len;
@@ -255,7 +255,7 @@ function curveItems(items, { a, b, c }, { stroke, lw, head, alpha }) {
   }
 }
 
-function union(a, b) {
+export function union(a, b) {
   const keys = new Set([...Object.keys(a || {}), ...Object.keys(b || {})]);
   return [...keys].map((k) => [k, a?.[k], b?.[k]]);
 }
