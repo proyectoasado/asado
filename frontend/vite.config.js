@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
+import paginas from './build/paginas.js';
 
 // Versión del frontend (package.json), visible en la interfaz.
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'));
@@ -13,7 +14,7 @@ export default defineConfig({
   plugins: [vue({
     // <altcha-widget> es un custom element (widget del captcha ALTCHA).
     template: { compilerOptions: { isCustomElement: (tag) => tag === 'altcha-widget' } }
-  })],
+  }), paginas()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))

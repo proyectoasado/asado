@@ -177,9 +177,10 @@ Para reportar una vulnerabilidad, ver [`SECURITY.md`](SECURITY.md): reporte priv
 4. Captcha: ALTCHA viene activo por defecto (sin terceros); Cloudflare Turnstile es opcional (`CAPTCHA_PROVIDER`).
 5. Evaluar `ALLOW_REGISTRATION=false` si las cuentas las crea la cátedra.
 6. Programar respaldos periódicos con `./gestionar.sh backup-db` (por ejemplo con cron) y copiar `datos_docker/backups/` fuera del servidor.
-7. `SOURCE_CODE_URL`: dirección pública del código fuente de la instalación (enlace "Código fuente" del inicio y de "Acerca de"). `.env.example` trae la de este repositorio; si modificás asado, poné la de tu repositorio (lo pide la AGPL).
+7. `SOURCE_CODE_URL`: dirección pública del código fuente de la instalación (enlaces al código y a las instrucciones de instalación en el inicio, la barra superior y "Acerca de"). `.env.example` trae la de este repositorio; si modificás asado, poné la de tu repositorio (lo pide la AGPL).
 8. `TIMEZONE`: zona horaria de la plataforma (por defecto `America/Argentina/Buenos_Aires`). Las fechas se guardan con zona y se muestran, se filtran por día y vencen en esta zona.
-9. `REGISTRATION_CONTACT_EMAIL` (opcional): email al que se piden los códigos de registro; el inicio sin sesión lo muestra. Vacío, no se muestra esa sección.
+9. `ALLOW_INDEXING`: con `true`, los buscadores y las IA pueden indexar las páginas públicas (inicio, presentación de cada app y novedades); con `false` (por defecto), se les pide que no indexen nada. La instalación lo pregunta la primera vez. Conviene definir también `PUBLIC_BASE_URL` (`https://...`): sin ella no hay `sitemap.xml` ni dirección canónica. Para aplicar un cambio: `./start_docker.sh`.
+10. `REGISTRATION_CONTACT_EMAIL` (opcional): email al que se piden los códigos de registro; el inicio sin sesión y el formulario de registro invitan a pedir uno gratis, si el registro está habilitado y exige código. Vacío, solo se ofrece crear la cuenta.
 
 ---
 

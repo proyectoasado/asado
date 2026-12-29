@@ -23,6 +23,10 @@ ENV VITE_MINIFY=${VITE_MINIFY}
 # Compilar la aplicación a /app/dist
 RUN npm run build
 
+# Las páginas públicas son plantillas que se completan al arrancar
+# (nginx/16-asado-indexacion.sh): no se sirven tal cual.
+RUN mv dist/paginas /app/paginas
+
 # ==============================================================================
 # Stage 2: Servir archivos estáticos con Nginx unprivileged
 # ==============================================================================
@@ -33,6 +37,9 @@ COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 # Genera al arrancar la configuración de la IP real (TRUSTED_PROXIES).
 COPY --chmod=755 nginx/15-asado-real-ip.sh /docker-entrypoint.d/15-asado-real-ip.sh
+# Páginas públicas, robots.txt y X-Robots-Tag (ALLOW_INDEXING, PUBLIC_BASE_URL).
+COPY --chmod=755 nginx/16-asado-indexacion.sh /docker-entrypoint.d/16-asado-indexacion.sh
+COPY --from=builder /app/paginas /usr/share/asado/paginas
 
 # Copiar artefactos compilados desde el stage builder
 COPY --from=builder /app/dist /usr/share/nginx/html

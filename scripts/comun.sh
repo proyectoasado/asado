@@ -98,7 +98,35 @@ crear_env_si_falta() {
     puerto="$(buscar_puerto_libre 8080)"
     sed -i "s/^APP_PORT=.*/APP_PORT=${puerto}/" "$ENV_FILE"
     info "Puerto publicado: ${puerto} (APP_PORT en .env)."
+    preguntar_indexacion
     info "Revisá .env para configurar Turnstile, HTTPS (COOKIE_SECURE) y demás opciones."
+}
+
+# Solo en la primera instalación: pregunta si buscadores e IA pueden indexar
+# la plataforma (ALLOW_INDEXING) y, en ese caso, su dirección pública. Sin
+# terminal interactiva, o con Enter, queda el valor por defecto: no indexar.
+preguntar_indexacion() {
+    local respuesta url
+    [ -t 0 ] || return 0
+    echo ""
+    echo "  ¿Permitir que los buscadores (Google, Bing) y las IA indexen las páginas"
+    echo "  públicas de esta instalación? Se cambia después con ALLOW_INDEXING en .env."
+    read -r -p "  Indexar [s/N]: " respuesta || respuesta=""
+    case "$respuesta" in
+        s|S|si|SI|Si|sí|Sí|SÍ) ;;
+        *) info "Indexación desactivada."; return 0 ;;
+    esac
+    sed -i "s/^ALLOW_INDEXING=.*/ALLOW_INDEXING=true/" "$ENV_FILE"
+    while true; do
+        read -r -p "  Dirección pública (ej.: https://ide.ejemplo.edu.ar; Enter para definirla después): " url || url=""
+        [ -n "$url" ] || break
+        if [[ "$url" =~ ^https?://[A-Za-z0-9.:/_-]+$ ]]; then
+            sed -i "s|^PUBLIC_BASE_URL=.*|PUBLIC_BASE_URL=${url%/}|" "$ENV_FILE"
+            break
+        fi
+        aviso "Tiene que empezar con http:// o https:// y no llevar espacios."
+    done
+    info "Indexación activada${url:+ para ${url%/}}."
 }
 
 # Actualizaciones: agrega a .env las claves nuevas que aparezcan en

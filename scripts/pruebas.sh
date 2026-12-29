@@ -81,6 +81,9 @@ fi
 rm -rf "$OFFLINE_TMP"
 echo "[pruebas] ide-c23-offline: utilidades iguales a las del IDE y Makefile funcionando."
 
+echo "[pruebas] Páginas para buscadores e indexación (ALLOW_INDEXING)..."
+node --test "$ROOT_DIR"/frontend/build/*.test.js | sed 's/^/[pruebas]   /'
+
 echo "[pruebas] Iniciando PostgreSQL y Redis temporales..."
 docker run -d --rm --name "$PG" -e POSTGRES_PASSWORD=pruebas -e POSTGRES_DB=pruebas \
     -p 127.0.0.1::5432 postgres:16-alpine >/dev/null

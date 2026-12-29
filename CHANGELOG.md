@@ -9,6 +9,32 @@ en `/novedades` (`frontend/src/platform/data/releases.js`).
 
 ## Sin publicar
 
+## 0.2.0 — 2026-12-29
+
+### Plataforma
+
+- Inicio sin sesión: una tarjeta horizontal por app, con captura (tema claro y oscuro), presentación,
+  temas y seis funciones. Los textos están en `frontend/src/platform/data/apps.js` y las capturas en
+  `frontend/src/assets/apps/`. El inicio con sesión no cambia.
+- Inicio sin sesión: sección "Usá asado gratis" con los dos pasos para empezar (pedir los códigos
+  gratuitos, el de registro y los de las aplicaciones, y crear la cuenta), en lugar de los botones centrales y del pedido de código del final. Se adapta a
+  la configuración: sin registro no aparece, y sin `REGISTRATION_CONTACT_EMAIL` o sin código
+  obligatorio solo ofrece crear la cuenta. El formulario de registro también indica dónde pedirlo.
+- Indexación por buscadores e IA configurable con `ALLOW_INDEXING` (por defecto `false`: no indexar).
+  `start_docker.sh` la pregunta al crear el `.env`; no hay opción en la interfaz. Activada, se indexan
+  el inicio, la presentación de cada app y `/novedades`; el resto (paneles, soporte, enlaces de los
+  mails, API) lleva siempre `X-Robots-Tag: noindex`.
+- Las páginas públicas tienen HTML propio con título, descripción, datos estructurados, Open Graph y
+  contenido en `<noscript>`, más `robots.txt`, `sitemap.xml` y `llms.txt`. Se generan al compilar
+  (`frontend/build/paginas.js`) y se completan al arrancar (`frontend/nginx/16-asado-indexacion.sh`).
+  La dirección canónica, el mapa del sitio y la imagen para compartir usan `PUBLIC_BASE_URL`.
+- Títulos de pestaña descriptivos sin sesión en el inicio y en las apps.
+- El inicio sin sesión, su descripción para buscadores, los datos estructurados y `llms.txt` explican
+  qué significa asado.
+- Enlace al código fuente en la barra superior (sin sesión, fuera de las apps) y sección "Instalá asado
+  en tu institución" en el inicio, con las instrucciones del README. Usan `SOURCE_CODE_URL`; vacía, no
+  se muestran.
+
 ### Visualizador Algoritmos y Estructuras
 
 - Árboles binarios de búsqueda (`bst`) y AVL (`avl`), con enteros o texto: insertar, eliminar, buscar
