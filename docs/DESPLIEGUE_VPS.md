@@ -78,16 +78,23 @@ APP_BIND=127.0.0.1                   # el puerto solo para el Nginx del host
 TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16   # IP real del usuario
 COOKIE_SECURE=true                   # cookies solo por HTTPS (y HSTS)
 ALLOW_REGISTRATION=true              # registro con código (ver sección 6)
-SOURCE_CODE_URL=                     # vacía: no se muestra el enlace al código fuente
+ALLOW_INDEXING=false                 # true: buscadores e IA pueden indexar las páginas públicas
+PUBLIC_BASE_URL=https://ide.ejemplo.edu.ar   # dirección pública (mapa del sitio y enlaces de los mails)
+SOURCE_CODE_URL=https://github.com/proyectoasado/asado   # tu repositorio si modificaste asado; vacía: sin enlaces al código
 ```
 
 y aplicalo con `./start_docker.sh`, que recrea los contenedores cuya configuración cambió.
-`./gestionar.sh reiniciar` no alcanza para `APP_BIND` ni `TRUSTED_PROXIES`: reinicia los
+`./gestionar.sh reiniciar` no alcanza para `APP_BIND`, `TRUSTED_PROXIES` ni `ALLOW_INDEXING`: reinicia los
 contenedores sin cambiar sus puertos ni su entorno. Comprobá con `ss -tlnp | grep 8080` que el
 puerto escuche en `127.0.0.1`.
 
 **Por qué `APP_BIND`:** los puertos que publica Docker no pasan por `ufw`; sin `APP_BIND` el 8080
 queda abierto por HTTP aunque el firewall del host lo bloquee.
+
+**Indexación:** con `ALLOW_INDEXING=true` se publican `robots.txt`, `sitemap.xml` y `llms.txt`. Para que
+Google la descubra antes, agregá el dominio en Google Search Console y enviá
+`https://ide.ejemplo.edu.ar/sitemap.xml` (Bing: Bing Webmaster Tools). Si usás Cloudflare, revisá que
+no esté bloqueando a los rastreadores de IA.
 
 **Por qué `TRUSTED_PROXIES`:** detrás del Nginx del host, todas las conexiones llegan a la
 aplicación desde la red de Docker. Sin esta variable todos los usuarios tendrían la misma IP y el
