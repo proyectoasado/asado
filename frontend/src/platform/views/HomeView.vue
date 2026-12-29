@@ -2,58 +2,116 @@
   <div class="home-page">
     <PlatformHeader />
 
-    <main class="home-main">
+    <main class="home-main" :class="{ wide: !authStore.isLoggedIn }">
       <!-- Sin sesión: presentación de asado, ingreso y apps disponibles -->
       <template v-if="!authStore.isLoggedIn">
         <section class="home-hero">
           <AsadoLogo width="340px" class="home-logo" />
-          <h1>Todo listo para practicar programación, desde el navegador</h1>
+          <h1>{{ SITE.heading }}</h1>
           <p>
-            asado es una plataforma de software libre para que las instituciones educativas acompañen
-            el aprendizaje en sus carreras de tecnología, y en particular de ciencias de la computación.
+            <template v-for="(part, i) in introParts" :key="i"><strong v-if="part.bold">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template>
           </p>
-          <p>
-            Estudiantes y docentes trabajan desde cualquier dispositivo con un navegador: nadie tiene que
-            instalar nada en su computadora ni configurar las PC del aula para cada clase.
-          </p>
-          <div class="home-actions">
-            <button class="btn btn-primary" @click="showLogin = true">Ingresar</button>
-            <button v-if="authStore.config.allow_registration" class="btn btn-secondary" @click="showRegister = true">
-              Crear cuenta
+          <p v-for="text in SITE.paragraphs.slice(1)" :key="text">{{ text }}</p>
+        </section>
+
+        <!-- Cómo empezar: pedir el código gratuito y crear la cuenta con él.
+             Sin email de contacto, o si registrarse no exige código, queda
+             solo la creación de la cuenta. -->
+        <section v-if="authStore.config.allow_registration" class="join" aria-labelledby="join-title">
+          <template v-if="canRequestCode">
+            <h2 id="join-title">Usá asado gratis</h2>
+            <p class="join-lead">
+              Las aplicaciones no tienen costo ni límites de uso. Para crear tu cuenta necesitás un código de registro, que también es gratuito.
+            </p>
+            <ol class="join-steps">
+              <li>
+                <span class="join-number" aria-hidden="true">1</span>
+                <div>
+                  <h3>Pedí tus códigos gratuitos</h3>
+                  <p>
+                    Contanos en <a :href="codeRequestLink(contactEmail)">{{ contactEmail }}</a> qué aplicaciones querés
+                    usar y te mandamos el código de registro y los de esas aplicaciones.
+                  </p>
+                  <a class="btn btn-primary" :href="codeRequestLink(contactEmail)">✉️ Pedir códigos gratis</a>
+                </div>
+              </li>
+              <li>
+                <span class="join-number" aria-hidden="true">2</span>
+                <div>
+                  <h3>Creá tu cuenta</h3>
+                  <p>Registrate con el código de registro que recibiste, o con el que te dio tu docente o institución.</p>
+                  <button class="btn btn-secondary" @click="showRegister = true">Ya tengo un código: crear cuenta</button>
+                </div>
+              </li>
+            </ol>
+          </template>
+          <template v-else>
+            <h2 id="join-title">Creá tu cuenta</h2>
+            <p class="join-lead">
+              {{ requiresCode
+                ? 'Para registrarte necesitás el código que te da tu docente o institución.'
+                : 'Una sola cuenta sirve para todas las aplicaciones de asado.' }}
+            </p>
+            <button class="btn btn-primary" @click="showRegister = true">
+              {{ requiresCode ? 'Ya tengo un código: crear cuenta' : 'Crear cuenta' }}
             </button>
-          </div>
+          </template>
         </section>
 
         <section class="home-apps" aria-labelledby="apps-title">
           <h2 id="apps-title">Aplicaciones disponibles</h2>
-          <div class="app-grid">
-            <article v-for="app in publicApps" :key="app.id" class="app-card">
-              <div class="app-card-icon" aria-hidden="true">{{ APP_ICONS[app.id] || '▫️' }}</div>
-              <h3>{{ app.name }}</h3>
-              <p>{{ app.description }}</p>
-              <ul v-if="APP_FEATURES[app.id]" class="app-features">
-                <li v-for="feature in APP_FEATURES[app.id]" :key="feature">{{ feature }}</li>
-              </ul>
-              <div class="app-card-actions">
-                <button class="btn btn-primary btn-sm" @click="openApp(app)">Ingresar con tu cuenta</button>
-                <button v-if="app.guest" class="btn btn-guest btn-sm" @click="openGuest(app)">
-                  🎟️ Entrar como invitado
-                </button>
+          <!-- Una tarjeta por fila: captura, presentación y funciones -->
+          <article
+            v-for="app in publicApps"
+            :key="app.id"
+            class="showcase"
+            :style="{ '--app-color': APP_COLORS[app.id] || 'var(--brand-blue)' }"
+          >
+            <div class="showcase-top">
+              <img
+                v-if="screenshot(app.id)"
+                class="showcase-shot"
+                :src="screenshot(app.id)"
+                :alt="APP_PAGES[app.id]?.alt || ''"
+                width="1280"
+                height="800"
+              >
+              <div class="showcase-body">
+                <h3><span aria-hidden="true">{{ APP_ICONS[app.id] || '▫️' }}</span> {{ app.name }}</h3>
+                <p class="showcase-tagline">{{ APP_PAGES[app.id]?.tagline || app.description }}</p>
+                <p v-if="APP_PAGES[app.id]" class="showcase-intro">{{ APP_PAGES[app.id].intro }}</p>
+                <ul v-if="APP_PAGES[app.id]" class="showcase-tags" aria-label="Temas">
+                  <li v-for="tag in APP_PAGES[app.id].tags" :key="tag">{{ tag }}</li>
+                </ul>
+                <div class="app-card-actions">
+                  <button class="btn btn-primary" @click="openApp(app)">Entrar con tu cuenta</button>
+                  <button v-if="app.guest" class="btn btn-secondary" @click="openGuest(app)">
+                    🎟️ Entrar como invitado
+                  </button>
+                </div>
               </div>
-            </article>
-          </div>
+            </div>
+            <ul v-if="APP_PAGES[app.id]" class="showcase-features">
+              <li v-for="feature in APP_PAGES[app.id].features" :key="feature.title">
+                <strong>{{ feature.title }}</strong>
+                <span>{{ feature.text }}</span>
+              </li>
+            </ul>
+          </article>
         </section>
 
-        <section v-if="contactEmail" class="home-request" aria-labelledby="request-title">
-          <h2 id="request-title">Solicitá gratis un código de registro para uso gratuito e ilimitado</h2>
-          <div class="request-card">
-            <p>
-              Para crear una cuenta y usar todas las aplicaciones sin límites, pedí tu código de registro
-              por mail a <a :href="`mailto:${contactEmail}`">{{ contactEmail }}</a>.
-            </p>
-            <a class="btn btn-primary btn-sm" :href="`mailto:${contactEmail}?subject=Solicitud%20de%20c%C3%B3digo%20de%20registro`">
-              ✉️ Solicitar un código
-            </a>
+        <section v-if="sourceUrl" class="home-source" aria-labelledby="source-title">
+          <h2 id="source-title">{{ SITE.selfHost.title }}</h2>
+          <div class="source-card">
+            <p>{{ SITE.selfHost.text }}</p>
+            <div class="app-card-actions">
+              <a class="btn btn-primary btn-sm" :href="sourceUrl" target="_blank" rel="noopener">
+                <GitHubIcon /> Ver el código fuente
+              </a>
+              <a class="btn btn-secondary btn-sm" :href="installUrl" target="_blank" rel="noopener">
+                Instrucciones de instalación
+              </a>
+            </div>
           </div>
         </section>
       </template>
@@ -146,12 +204,16 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/shared/stores/auth';
+import { usePreferencesStore } from '@/shared/stores/preferences';
+import { APP_PAGES, SITE } from '@/platform/data/apps';
+import { codeRequestLink } from '@/platform/utils/registrationCode';
 import PlatformHeader from '@/platform/components/PlatformHeader.vue';
 import LoginModal from '@/platform/components/LoginModal.vue';
 import RegisterModal from '@/platform/components/RegisterModal.vue';
 import AboutModal from '@/platform/components/AboutModal.vue';
 import GuestModal from '@/apps/ide/components/GuestModal.vue';
 import AsadoLogo from '@/shared/components/brand/AsadoLogo.vue';
+import GitHubIcon from '@/shared/components/brand/GitHubIcon.vue';
 import AppCodeForm from '@/shared/components/AppCodeForm.vue';
 
 const APP_ICONS = { ide: '💻', 'pampero-sql': '🗄️', 'visualizador-ae': '🧩', soporte: '🛟' };
@@ -162,33 +224,15 @@ const ADMIN_DESCRIPTIONS = {
   'pampero-sql': 'Consultas y verificaciones, usuarios con la app y códigos de acceso.'
 };
 
-// Funciones principales de cada app, en las tarjetas de la portada pública.
-const APP_FEATURES = {
-  ide: [
-    'Editor de C con chequeo de sintaxis, formateador y pestañas.',
-    'Compilación en C23 y terminal interactiva para los programas que leen datos.',
-    'utilidades.h para leer datos del teclado con validación.',
-    'Archivos guardados en la cuenta y compartidos con los docentes del curso.'
-  ],
-  'pampero-sql': [
-    'Consultas SQL sobre una base de ejemplo en español, en PostgreSQL.',
-    'Tablas y columnas a la vista, con autocompletado.',
-    'Guías de ejercicios con verificación automática.',
-    'Historial de consultas guardado en la cuenta.'
-  ],
-  'visualizador-ae': [
-    'Listas enlazadas simples, dobles y circulares, animadas paso a paso.',
-    'Árboles binarios de búsqueda y AVL, con recorridos y rotaciones.',
-    'Heap como cola de prioridad, visto como árbol y como arreglo, y top-k.',
-    'Tablas hash con encadenamiento o sondeo lineal, factor de carga y redimensión.',
-    'Grafos con listas de adyacencia: BFS, DFS y caminos mínimos con Dijkstra.',
-    'Ordenamiento por selección, inserción y burbuja, con contadores.',
-    'Reproducción con velocidades de 0.25x a 2x y descarga del dibujo en PNG o SVG.',
-    'Estructuras e historial de operaciones guardados en la cuenta.'
-  ]
-};
+// Color de cada tarjeta de la portada pública.
+const APP_COLORS = { ide: '#2c6aa3', 'pampero-sql': '#0d9488', 'visualizador-ae': '#e9580a' };
+
+// Capturas de cada app (assets/apps/<app>-light.webp y -dark.webp).
+const SCREENSHOTS = import.meta.glob('@/assets/apps/*.webp', { eager: true, import: 'default', query: '?url' });
+const screenshot = id => SCREENSHOTS[`/src/assets/apps/${id}-${prefs.theme}.webp`];
 
 const authStore = useAuthStore();
+const prefs = usePreferencesStore();
 const route = useRoute();
 const router = useRouter();
 const showLogin = ref(false);
@@ -196,6 +240,19 @@ const showRegister = ref(false);
 const showGuest = ref(false);
 // Email para pedir códigos de registro (REGISTRATION_CONTACT_EMAIL).
 const contactEmail = computed(() => authStore.config.registration_contact_email || '');
+const requiresCode = computed(() => authStore.config.registration_requires_code !== false);
+const canRequestCode = computed(() => requiresCode.value && Boolean(contactEmail.value));
+// Código fuente de esta instalación (SOURCE_CODE_URL) y la sección del README
+// que explica cómo instalarlo.
+const sourceUrl = computed(() => authStore.config.source_code_url || '');
+const installUrl = computed(() => `${sourceUrl.value}#-instalación-con-docker-recomendado`);
+// Primer párrafo, con las iniciales de asado resaltadas.
+const [introStart, introEnd] = SITE.paragraphs[0].split(SITE.fullName);
+const introParts = [
+  { text: introStart },
+  ...SITE.fullName.split(/([A-Z])/).filter(Boolean).map(text => ({ text, bold: /^[A-Z]$/.test(text) })),
+  { text: introEnd }
+];
 const guestApp = ref({ id: 'ide', name: 'IDE Online C23', path: '/ide-c23' });
 
 function openGuest(app) {
@@ -271,6 +328,10 @@ watch(showRegister, open => { if (!open) clearQuery('registro'); });
   padding: 32px 16px 40px;
 }
 
+.home-main.wide {
+  max-width: 1120px;
+}
+
 .home-empty {
   color: var(--text-muted);
   margin-bottom: 16px;
@@ -305,6 +366,10 @@ watch(showRegister, open => { if (!open) clearQuery('registro'); });
   line-height: 1.6;
 }
 
+.home-hero p strong {
+  color: var(--text-main);
+}
+
 .home-welcome {
   margin-bottom: 24px;
 }
@@ -313,11 +378,87 @@ watch(showRegister, open => { if (!open) clearQuery('registro'); });
   margin: 0;
 }
 
-.home-actions {
+.join {
+  margin-bottom: 44px;
+  padding: 26px 28px 28px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border-color));
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--bg-darker)), var(--bg-darker) 70%);
+  text-align: center;
+}
+
+.join h2 {
+  margin-bottom: 6px;
+  color: var(--text-main);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.join-lead {
+  margin-bottom: 20px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.join-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  list-style: none;
+  text-align: left;
+}
+
+.join-steps li {
   display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background-color: var(--bg-dark);
+}
+
+.join-steps li > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.join-number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+.join-steps h3 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 30px;
+}
+
+.join-steps p {
+  flex: 1;
+  margin: 4px 0 14px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.join-steps p a {
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.join .btn {
+  text-decoration: none;
 }
 
 h2 {
@@ -381,23 +522,131 @@ h2 {
   font-weight: 600;
 }
 
-.app-features {
-  margin: 0 0 4px;
-  padding-left: 18px;
+.showcase {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-top: 4px solid var(--app-color);
+  border-radius: 16px;
+  background-color: var(--bg-darker);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 8%);
+}
+
+.showcase + .showcase {
+  margin-top: 28px;
+}
+
+.showcase-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  padding: 28px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--app-color) 16%, transparent), transparent 65%);
+}
+
+/* Se alterna el lado de la captura. */
+.showcase:nth-of-type(even) .showcase-top {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+}
+
+.showcase:nth-of-type(even) .showcase-shot {
+  order: 1;
+}
+
+.showcase-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 22%);
+}
+
+.showcase h3 {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.showcase-tagline {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.showcase-intro {
+  margin-top: 10px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.showcase-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 20px;
+  list-style: none;
+}
+
+.showcase-tags li {
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--app-color) 45%, transparent);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--app-color) 12%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.showcase-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 28px;
+  padding: 22px 28px 26px;
+  border-top: 1px solid var(--border-color);
+  list-style: none;
+}
+
+.showcase-features li {
+  padding-left: 12px;
+  border-left: 3px solid var(--app-color);
+  font-size: 13.5px;
   line-height: 1.5;
 }
 
-.app-features li + li {
-  margin-top: 3px;
+.showcase-features strong {
+  display: block;
+  font-size: 14px;
 }
 
-.home-request {
+.showcase-features span {
+  color: var(--text-muted);
+}
+
+@media (max-width: 820px) {
+  .showcase .showcase-top,
+  .showcase:nth-of-type(even) .showcase-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 18px;
+  }
+
+  .showcase:nth-of-type(even) .showcase-shot {
+    order: 0;
+  }
+
+  .showcase-features {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    padding: 18px;
+  }
+}
+
+.home-source {
   margin-top: 36px;
 }
 
-.request-card {
+.source-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -409,27 +658,20 @@ h2 {
   background-color: var(--bg-dark);
 }
 
-.request-card p {
+.source-card p {
   flex: 1 1 360px;
   margin: 0;
   line-height: 1.6;
 }
 
-.request-card p a {
-  color: var(--accent);
-  font-weight: 600;
+.source-card .btn {
+  text-decoration: none;
 }
 
 .app-card-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.btn-guest {
-  background: linear-gradient(90deg, #255c8e, var(--brand-blue-deep));
-  color: #fff;
-  border: none;
 }
 
 .home-footer {

@@ -18,6 +18,7 @@ del navegador se empaqueta con el frontend y se sirve desde el propio servidor.
 | web-tree-sitter + tree-sitter-c | 0.27.2 / 0.24.1 | MIT | Frontend (chequeo de sintaxis, WebAssembly) |
 | @wasm-fmt/clang-format (LLVM clang-format) | 23.1.1 | MIT / Apache-2.0 WITH LLVM-exception | Frontend (formateo, WebAssembly) |
 | ALTCHA (widget) | 3.5.0 | MIT | Frontend (captcha propio) |
+| Octicons (ícono de GitHub) | — | MIT | Frontend (enlaces al código fuente) |
 | Vite | 6 | MIT | Solo para compilar el frontend |
 | Tornado | (Ubuntu 24.04) | Apache-2.0 | API |
 | psycopg2 | (Ubuntu 24.04) | LGPL-3.0-or-later | API (PostgreSQL) |
@@ -546,6 +547,38 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2023-2026 Daniel Regeci, BAU Software s.r.o.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Octicons (ícono "mark-github")
+
+- Proyecto: https://github.com/primer/octicons
+- Licencia: MIT
+- Uso en este proyecto: ícono de los enlaces al código fuente
+  (`frontend/src/shared/components/brand/GitHubIcon.vue`). El logo de GitHub es
+  una marca de GitHub, Inc.; se usa solo para enlazar al repositorio.
+
+```text
+MIT License
+
+Copyright (c) 2026 GitHub Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
