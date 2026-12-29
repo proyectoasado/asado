@@ -333,6 +333,43 @@ describe('servidor de Visualizador Algoritmos y Estructuras', () => {
     assert.equal(check('top_k', {}, range(31)).ok, false);
   });
 
+  test('tabla hash: cada clave en la casilla donde se la busca', () => {
+    // 'x' es una lápida; el resto, las claves de cada casilla.
+    const table = (cells, m = 7) => Array.from({ length: m }, (_, i) => ({
+      keys: (Array.isArray(cells[i]) ? cells[i] : []).map((value) => ({ id: `k${value}`, value })), deleted: cells[i] === 'x'
+    }));
+    const check = (config, nodes, history = []) => validateWorkspacePayload({
+      name: 'Hash', structure_type: 'hash_table', config: { valueType: 'int', ...config }, state: { nodes }, history
+    });
+    const linear = { collision: 'linear' };
+    const chained = table({ 3: [10, 24], 4: [-3] });
+    const ok = check({ threshold: 2, extra: 1 }, chained, [{
+      op: 'insert', label: 'Insertar: 24', params: { value: 24, threshold: 2, size: 7, extra: 1 }, before: table({ 1: [10], 0: [-3] }, 3), after: chained
+    }]);
+    assert.equal(ok.ok, true);
+    assert.deepEqual(ok.value.config, { valueType: 'int', collision: 'chaining', threshold: 2, resizeTo: null });
+    assert.deepEqual(ok.value.state.nodes, chained);
+    assert.deepEqual(ok.value.history[0].params, { value: 24, threshold: 2, size: 7 });
+    assert.deepEqual(check({ ...linear, threshold: 2 }, []).value.config, { valueType: 'int', collision: 'linear', threshold: 0.7, resizeTo: null });
+    assert.equal(check({ resizeTo: 50 }, []).value.config.resizeTo, 50);
+    assert.equal(check({ resizeTo: 101 }, []).value.config.resizeTo, null);
+
+    // El sondeo pasa por lápidas y da la vuelta, pero no saltea vacías.
+    assert.equal(check(linear, table({ 6: [6], 0: 'x', 1: [13] })).ok, true);
+    assert.equal(check(linear, table({ 6: [6], 1: [13] })).ok, false);
+    assert.equal(check(linear, chained).ok, false);
+    assert.equal(check({}, table({ 3: [10], 4: [24] })).ok, false);
+    assert.equal(check({}, table({ 0: 'x' })).ok, false);
+    assert.equal(check({}, table({ 3: [10, 10] })).ok, false);
+    assert.equal(check({}, table({}, 2)).ok, false);
+    assert.equal(check({}, table({}, 101)).ok, false);
+    assert.equal(check({}, table({}, 100)).ok, true);
+    assert.equal(check({}, [null]).ok, false);
+    assert.equal(check({}, table({ 0: Array.from({ length: 31 }, (_, i) => i * 7) })).ok, false);
+    assert.equal(check({ valueType: 'text' }, []).ok, false);
+    assert.equal(check({}, [], [{ op: 'clear', label: 'Vaciar', before: table({ 1: [10] }), after: [] }]).ok, false);
+  });
+
   test('grafo: listas de adyacencia coherentes con el tipo', () => {
     const vertex = (id, adj = [], extra = {}) => ({ id, value: id.toUpperCase(), x: 10, y: 20, adj, ...extra });
     const check = (config, nodes, history = []) => validateWorkspacePayload({
