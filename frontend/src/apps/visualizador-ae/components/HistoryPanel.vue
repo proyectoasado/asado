@@ -68,7 +68,7 @@
             :datetime="row.ts ? new Date(row.ts).toISOString() : undefined"
           >{{ row.ts ? formatTimestamp(row.ts) : 'sin fecha' }}</time>
           <span class="history-label">{{ row.entry.label }}</span>
-          <span class="history-count">{{ row.entry.after?.length ?? 0 }} {{ unit }}</span>
+          <span class="history-count">{{ countOf(row.entry.after || []) }} {{ unit }}</span>
           <button
             type="button"
             class="btn btn-secondary btn-xs"
@@ -91,7 +91,9 @@ const props = defineProps({
   history: { type: Array, default: () => [] },
   canRedo: { type: Boolean, default: false },
   // Cómo se llaman los elementos: nodos (listas) o elementos (arreglo).
-  unit: { type: String, default: 'nodos' }
+  unit: { type: String, default: 'nodos' },
+  // Cuántos elementos hay en un estado guardado.
+  countOf: { type: Function, default: (list) => list.length }
 });
 
 // El orden elegido se recuerda en este navegador.

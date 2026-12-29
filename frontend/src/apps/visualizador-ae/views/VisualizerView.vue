@@ -149,6 +149,18 @@
             @arrange="moveVertices(circlePositions(nodes))"
             @sample="loadSample"
           />
+          <HashPanel
+            v-else-if="sceneKind === 'hash'"
+            :collision="config.collision"
+            :threshold="config.threshold"
+            :size="nodes.length"
+            :resize-to="config.resizeTo"
+            :count="countItems(nodes)"
+            :error="opError"
+            @operate="handleOperation"
+            @change-config="changeHashConfig"
+            @sample="loadSample"
+          />
           <OperationsPanel
             v-else
             :structure-type="structureType"
@@ -185,6 +197,7 @@
             :history="history"
             :can-redo="redoStack.length > 0"
             :unit="UNITS[sceneKind] || 'nodos'"
+            :count-of="(list) => countItems(list)"
             @undo="undo"
             @redo="redo"
             @replay-one="replayOne"
@@ -202,6 +215,7 @@
       app-name="Visualizador Algoritmos y Estructuras"
     />
     <AboutModal v-model="showAbout" />
+    <ConfirmDialog ref="dialog" />
   </div>
 </template>
 
@@ -213,6 +227,7 @@ import LoginModal from '@/platform/components/LoginModal.vue';
 import RegisterModal from '@/platform/components/RegisterModal.vue';
 import AboutModal from '@/platform/components/AboutModal.vue';
 import GuestModal from '@/apps/ide/components/GuestModal.vue';
+import ConfirmDialog from '@/shared/components/ConfirmDialog.vue';
 import AppCodeForm from '@/shared/components/AppCodeForm.vue';
 import { useAuthStore } from '@/shared/stores/auth';
 import { usePreferencesStore } from '@/shared/stores/preferences';
@@ -226,6 +241,7 @@ import TreePanel from '../components/TreePanel.vue';
 import HeapPanel from '../components/HeapPanel.vue';
 import TopKPanel from '../components/TopKPanel.vue';
 import GraphPanel from '../components/GraphPanel.vue';
+import HashPanel from '../components/HashPanel.vue';
 import HistoryPanel from '../components/HistoryPanel.vue';
 import { visualizerApi } from '../utils/api';
 import { loadGuestSnapshot, saveGuestSnapshot } from '../utils/guestStorage';
@@ -274,6 +290,16 @@ import {
   runGraphOperation,
   sampleGraph
 } from '../utils/graphEngine';
+import {
+  HASH_STRUCTURE,
+  buildIdleHashStep,
+  cloneTable,
+  normalizeHashConfig,
+  rebuildTable,
+  runHashOperation,
+  sampleTable,
+  tableKeys
+} from '../utils/hashEngine';
 
 const authStore = useAuthStore();
 const prefs = usePreferencesStore();
@@ -287,6 +313,8 @@ const showLogin = ref(false);
 const showRegister = ref(false);
 const showGuest = ref(false);
 const showAbout = ref(false);
+// Confirmaciones y pedido del nombre al guardar (ver ConfirmDialog.vue).
+const dialog = ref(null);
 
 // Estado del archivo/sesión activo
 const workspaces = ref([]);
@@ -307,9 +335,10 @@ const statusBanner = ref(null);
 // Qué se está viendo según el tipo de archivo: define el panel, el dibujo y el
 // motor de las operaciones.
 const SUBTITLES = {
-  list: 'Listas enlazadas', array: 'Ordenamiento', tree: 'Árboles', heap: 'Heap', topk: 'Top-k', graph: 'Grafos'
+  list: 'Listas enlazadas', array: 'Ordenamiento', tree: 'Árboles', heap: 'Heap', topk: 'Top-k', graph: 'Grafos',
+  hash: 'Tablas hash'
 };
-const UNITS = { array: 'elementos', heap: 'claves', topk: 'claves', graph: 'vértices' };
+const UNITS = { array: 'elementos', heap: 'claves', topk: 'claves', graph: 'vértices', hash: 'claves' };
 const EMPTY_HINTS = {
   array: 'Arreglo vacío. Agregá valores o generá un arreglo desde el panel.',
   tree: 'Árbol vacío. Insertá un valor para crear la raíz.',
@@ -322,15 +351,21 @@ const sceneKind = computed(() => {
   if (structureType.value === HEAP_STRUCTURE) return 'heap';
   if (structureType.value === TOPK_STRUCTURE) return 'topk';
   if (structureType.value === GRAPH_STRUCTURE) return 'graph';
+  if (structureType.value === HASH_STRUCTURE) return 'hash';
   return isTreeStructure(structureType.value) ? 'tree' : 'list';
 });
 const isArray = computed(() => sceneKind.value === 'array');
 const isTree = computed(() => sceneKind.value === 'tree');
 
 // Copia de los nodos del archivo abierto. Los vértices de un grafo tienen
-// además su posición y su lista de adyacencia.
+// además su posición y su lista de adyacencia; en una tabla hash son sus casillas.
 function cloneState(list) {
+  if (sceneKind.value === 'hash') return cloneTable(list);
   return sceneKind.value === 'graph' ? cloneGraph(list) : cloneNodes(list);
+}
+// Elementos de un estado: en una tabla hash, sus claves y no sus casillas.
+function countItems(list, type = structureType.value) {
+  return (type === HASH_STRUCTURE ? tableKeys(list) : list || []).length;
 }
 // Sin valor, el visor muestra el texto de las listas.
 const emptyHint = computed(() => EMPTY_HINTS[sceneKind.value]);
@@ -341,6 +376,7 @@ function normalizeConfig(type, cfg) {
   if (type === HEAP_STRUCTURE) return normalizeHeapConfig(cfg);
   if (type === TOPK_STRUCTURE) return normalizeTopKConfig(cfg);
   if (type === GRAPH_STRUCTURE) return normalizeGraphConfig(cfg);
+  if (type === HASH_STRUCTURE) return normalizeHashConfig(cfg);
   return { valueType: cfg?.valueType === 'text' ? 'text' : 'int', hasTail: Boolean(cfg?.hasTail) };
 }
 
@@ -351,6 +387,7 @@ function idleStep(list = nodes.value) {
   if (sceneKind.value === 'heap') return buildIdleHeapStep(list, config.value);
   if (sceneKind.value === 'topk') return buildIdleTopKStep(list, config.value);
   if (sceneKind.value === 'graph') return buildIdleGraphStep(list, config.value);
+  if (sceneKind.value === 'hash') return buildIdleHashStep(list, config.value);
   return buildIdleStep(list, structureType.value, config.value);
 }
 
@@ -519,11 +556,24 @@ async function fetchWorkspaces() {
   }
 }
 
+// Antes de dejar el archivo abierto: si tiene cambios sin guardar, se pueden
+// guardar o descartar. Devuelve false si se cancela o no se pudieron guardar.
+async function leaveCurrent() {
+  if (!dirty.value) return true;
+  const res = await dialog.value.ask({
+    title: 'Cambios sin guardar',
+    message: `"${activeName.value}" tiene cambios sin guardar. Si continuás sin guardarlos, se pierden.`,
+    confirmText: 'Guardar y continuar',
+    altText: 'Descartar cambios'
+  });
+  if (!res) return false;
+  if (res === 'alt') return true;
+  await saveCurrent();
+  return !dirty.value;
+}
+
 async function openWorkspace(id) {
-  if (dirty.value && activeId.value !== id) {
-    const ok = window.confirm('Tenés cambios sin guardar en el archivo actual. ¿Querés abrir el otro igual?');
-    if (!ok) return;
-  }
+  if (activeId.value !== id && !(await leaveCurrent())) return;
   try {
     const data = await visualizerApi.get(`/api/workspaces/${id}`);
     applyWorkspaceDetail(data.workspace);
@@ -551,6 +601,7 @@ function consumeGuestSaveSuccess() {
 }
 
 async function createWorkspace({ name, structure_type, config: cfg }) {
+  if (!(await leaveCurrent())) return;
   saving.value = true;
   opError.value = '';
   try {
@@ -589,9 +640,11 @@ async function saveCurrent() {
   if (!authStore.isLoggedIn || !enabled.value || saving.value) return;
   let targetName = activeName.value;
   if (!activeId.value) {
-    const prompted = window.prompt('Nombre para guardar este archivo:', activeName.value || 'Mi lista');
-    if (!prompted || !prompted.trim()) return;
-    targetName = prompted.trim().slice(0, 120);
+    const prompted = await dialog.value.ask({
+      title: 'Guardar archivo', message: 'Nombre para guardar este archivo:', confirmText: 'Guardar', input: activeName.value || 'Mi lista'
+    });
+    if (!prompted) return;
+    targetName = prompted.slice(0, 120);
   }
   saving.value = true;
   try {
@@ -609,7 +662,7 @@ async function saveCurrent() {
       name: saved.name,
       structure_type: saved.structure_type,
       config: saved.config,
-      node_count: saved.state?.nodes?.length || 0,
+      node_count: countItems(saved.state?.nodes, saved.structure_type),
       op_count: saved.history?.length || 0,
       created_at: saved.created_at,
       updated_at: saved.updated_at,
@@ -658,19 +711,26 @@ async function renameWorkspace({ id, name }) {
 }
 
 async function deleteWorkspace(ws) {
-  if (!window.confirm(`¿Eliminar el archivo "${ws.name}"?`)) return;
+  const ok = await dialog.value.ask({
+    title: 'Eliminar archivo',
+    message: `¿Querés eliminar "${ws.name}"? No se puede deshacer.`,
+    confirmText: 'Eliminar',
+    danger: true
+  });
+  if (!ok) return;
   try {
     await visualizerApi.delete(`/api/workspaces/${ws.id}`);
     workspaces.value = workspaces.value.filter((w) => w.id !== ws.id);
     if (activeId.value === ws.id) {
       activeId.value = null;
+      // Los cambios sin guardar eran del archivo eliminado.
+      dirty.value = false;
       if (workspaces.value.length) {
         await openWorkspace(workspaces.value[0].id);
       } else {
         nodes.value = [];
         history.value = [];
         redoStack.value = [];
-        dirty.value = false;
         resetIdleView();
       }
     }
@@ -696,6 +756,7 @@ async function importWorkspace(parsed) {
     setBanner('El archivo JSON seleccionado no es válido.', 'error');
     return;
   }
+  if (!(await leaveCurrent())) return;
   try {
     const data = await visualizerApi.post('/api/workspaces', {
       name: String(parsed.name || 'Importado').slice(0, 120),
@@ -711,7 +772,7 @@ async function importWorkspace(parsed) {
       name: created.name,
       structure_type: created.structure_type,
       config: created.config,
-      node_count: created.state?.nodes?.length || 0,
+      node_count: countItems(created.state?.nodes, created.structure_type),
       op_count: created.history?.length || 0,
       created_at: created.created_at,
       updated_at: created.updated_at,
@@ -729,7 +790,7 @@ async function importWorkspace(parsed) {
 // Ejecuta la operación con el motor del tipo de archivo abierto.
 const ENGINES = {
   list: runOperation, array: runArrayOperation, tree: runTreeOperation, heap: runHeapOperation, topk: runTopKOperation,
-  graph: runGraphOperation
+  graph: runGraphOperation, hash: runHashOperation
 };
 
 function execute(list, op, params) {
@@ -751,6 +812,10 @@ function handleOperation({ op, ...input }) {
     return;
   }
   if (res.mutates) {
+    // El tamaño elegido vale para una redimensión: después se vuelve a sugerir.
+    if (sceneKind.value === 'hash' && res.nodes.length !== nodes.value.length) {
+      config.value = { ...config.value, resizeTo: null };
+    }
     nodes.value = cloneState(res.nodes);
     history.value = [
       ...history.value,
@@ -778,12 +843,17 @@ function changeSortConfig(patch) {
   syncGuestBackup();
 }
 
+function confirmChange(title, message, confirmText = 'Cambiar') {
+  return dialog.value.ask({ title, message, confirmText });
+}
+
 // Pasar de min-heap a max-heap reordena las claves, y las operaciones del
 // historial dejan de valer.
-function changeHeapKind(kind) {
+async function changeHeapKind(kind) {
   if (config.value.kind === kind) return;
   if (nodes.value.length > 1 || history.value.length || redoStack.value.length) {
-    const ok = window.confirm(
+    const ok = await confirmChange(
+      'Cambiar el tipo de heap',
       'Al cambiar entre min-heap y max-heap las claves se reordenan y se borra el historial de operaciones. ¿Querés cambiarlo?'
     );
     if (!ok) return;
@@ -800,7 +870,7 @@ function changeHeapKind(kind) {
 
 // Cambiar la dirección o los pesos convierte el grafo; el historial es de
 // operaciones del tipo anterior y empieza de nuevo.
-function changeGraphConfig(patch) {
+async function changeGraphConfig(patch) {
   const next = normalizeGraphConfig({ ...config.value, ...patch });
   const { directed, weighted } = config.value;
   const converts = next.directed !== directed || next.weighted !== weighted;
@@ -811,12 +881,39 @@ function changeGraphConfig(patch) {
     if (history.value.length || redoStack.value.length) losses.push('se borra el historial de operaciones');
     if (hasEdges && directed && !next.directed) losses.push('cada arista pasa a valer en los dos sentidos');
     if (hasEdges && weighted && !next.weighted) losses.push('se pierden los pesos');
-    if (losses.length && !window.confirm(`Al cambiar el tipo de grafo ${losses.join(' y ')}. ¿Querés cambiarlo?`)) return;
+    if (losses.length && !(await confirmChange('Cambiar el tipo de grafo', `Al cambiar el tipo de grafo ${losses.join(' y ')}. ¿Querés cambiarlo?`))) return;
     nodes.value = convertGraph(nodes.value, next);
     history.value = [];
     redoStack.value = [];
   }
   config.value = next;
+  dirty.value = true;
+  opError.value = '';
+  syncGuestBackup();
+  resetIdleView();
+}
+
+// Cambiar cómo se resuelven las colisiones vuelve a ubicar las claves y el
+// historial empieza de nuevo. El umbral y el tamaño valen desde la próxima inserción.
+async function changeHashConfig(patch) {
+  const changes = patch.collision && patch.collision !== config.value.collision;
+  if (patch.collision && !changes) return;
+  if (changes) {
+    if (countItems(nodes.value) || history.value.length || redoStack.value.length) {
+      const ok = await confirmChange(
+        'Cambiar la resolución de colisiones',
+        'Al cambiar la resolución de colisiones las claves se vuelven a ubicar y se borra el historial de operaciones. ¿Querés cambiarla?'
+      );
+      if (!ok) return;
+    }
+    // Cada método empieza con su umbral.
+    config.value = normalizeHashConfig(patch);
+    nodes.value = rebuildTable(nodes.value, config.value);
+    history.value = [];
+    redoStack.value = [];
+  } else {
+    config.value = normalizeHashConfig({ ...config.value, ...patch });
+  }
   dirty.value = true;
   opError.value = '';
   syncGuestBackup();
@@ -855,11 +952,12 @@ function changeTreeConfig(patch) {
 // Las operaciones del historial dependen del tipo de árbol (en un AVL
 // incluyen rotaciones): al cambiarlo se conservan los nodos y el historial
 // empieza de nuevo.
-function changeTreeStructure(nextType) {
+async function changeTreeStructure(nextType) {
   if (structureType.value === nextType) return;
   const rebuild = nextType === 'avl' && !isBalanced(nodes.value);
   if (rebuild || history.value.length || redoStack.value.length) {
-    const ok = window.confirm(
+    const ok = await confirmChange(
+      'Cambiar el tipo de árbol',
       `Al cambiar el tipo de árbol se borra el historial de operaciones${
         rebuild ? ' y los nodos se reordenan para que quede balanceado' : ''
       }. ¿Querés cambiarlo?`
@@ -875,10 +973,11 @@ function changeTreeStructure(nextType) {
 
 // Enteros y textos se ordenan distinto ("10" va antes que "9"), así que la
 // forma del árbol no se puede conservar.
-function changeTreeValueType(nextValueType) {
+async function changeTreeValueType(nextValueType) {
   if (config.value.valueType === nextValueType) return;
   if (nodes.value.length || history.value.length || redoStack.value.length) {
-    const ok = window.confirm(
+    const ok = await confirmChange(
+      'Cambiar el tipo de dato',
       'Los enteros y los textos se ordenan distinto: para cambiar el tipo de dato hay que vaciar el árbol y su historial. ¿Querés hacerlo?'
     );
     if (!ok) return;
@@ -926,12 +1025,13 @@ function convertHistoryEntries(entries, nextValueType) {
   return out;
 }
 
-function changeValueType(nextValueType) {
+async function changeValueType(nextValueType) {
   if (config.value.valueType === nextValueType) return;
   if (nodes.value.length) {
     const converted = convertSnapshot(nodes.value, nextValueType);
     if (!converted) {
-      const ok = window.confirm(
+      const ok = await confirmChange(
+        'Cambiar el tipo de dato',
         'Hay nodos incompatibles con el nuevo tipo de dato. ¿Querés vaciar la lista para cambiar el tipo?'
       );
       if (!ok) return;
@@ -969,8 +1069,9 @@ function loadSample() {
   if (isTree.value) sampleNodes = sampleTree(config.value.valueType);
   else if (sceneKind.value === 'heap') sampleNodes = sampleHeap(config.value.kind);
   else if (sceneKind.value === 'graph') sampleNodes = sampleGraph(config.value);
+  else if (sceneKind.value === 'hash') sampleNodes = sampleTable(config.value);
   else sampleNodes = listValues.map((v) => ({ id: createNodeId(), value: v }));
-  const values = sampleNodes.map((n) => n.value);
+  const values = (sceneKind.value === 'hash' ? tableKeys(sampleNodes) : sampleNodes).map((n) => n.value);
   nodes.value = sampleNodes;
   history.value = [
     ...history.value,
@@ -1041,6 +1142,7 @@ async function exitGuest() {
 }
 
 function onKeyDown(event) {
+  if (dialog.value?.isOpen()) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault();
     saveCurrent();

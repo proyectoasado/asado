@@ -54,6 +54,9 @@
         <optgroup label="Heap">
           <option :value="HEAP_STRUCTURE">Heap (cola de prioridad)</option>
         </optgroup>
+        <optgroup label="Tablas hash">
+          <option :value="HASH_STRUCTURE">Tabla hash (encadenamiento o sondeo lineal)</option>
+        </optgroup>
         <optgroup label="Grafos">
           <option :value="GRAPH_STRUCTURE">Grafo (listas de adyacencia)</option>
         </optgroup>
@@ -147,6 +150,10 @@
                 Grafo · {{ ws.config?.directed ? 'dirigido' : 'no dirigido' }}{{ ws.config?.weighted ? ', ponderado' : '' }} ·
                 {{ ws.node_count }} vértice{{ ws.node_count === 1 ? '' : 's' }}
               </template>
+              <template v-else-if="ws.structure_type === HASH_STRUCTURE">
+                Hash · {{ ws.config?.collision === 'linear' ? 'sondeo lineal' : 'encadenamiento' }} ·
+                {{ ws.node_count }} clave{{ ws.node_count === 1 ? '' : 's' }}
+              </template>
               <template v-else>
                 {{ shortLabel(ws.structure_type) }} · {{ ws.config?.valueType === 'text' ? 'Texto' : 'Enteros' }} ·
                 {{ ws.config?.hasTail ? 'con tail' : 'sin tail' }} · {{ ws.node_count }} nodo{{ ws.node_count === 1 ? '' : 's' }}
@@ -182,6 +189,7 @@ import { ref } from 'vue';
 import { STRUCTURE_OPTIONS } from '../utils/linkedListEngine';
 import { ARRAY_STRUCTURE, DEFAULT_SORT_CONFIG } from '../utils/sortingEngine';
 import { DEFAULT_GRAPH_CONFIG, GRAPH_STRUCTURE } from '../utils/graphEngine';
+import { DEFAULT_HASH_CONFIG, HASH_STRUCTURE } from '../utils/hashEngine';
 import { DEFAULT_HEAP_CONFIG, DEFAULT_TOPK_CONFIG, HEAP_STRUCTURE, TOPK_STRUCTURE } from '../utils/heapEngine';
 import { DEFAULT_TREE_CONFIG, TREE_OPTIONS, isTreeStructure } from '../utils/treeEngine';
 
@@ -197,7 +205,7 @@ defineProps({
 const emit = defineEmits(['create', 'select', 'save', 'rename', 'remove', 'export', 'import']);
 
 // Tipos con un solo tipo de dato posible: al crearlos no se elige.
-const FIXED_VALUE_TYPE = [ARRAY_STRUCTURE, HEAP_STRUCTURE, TOPK_STRUCTURE, GRAPH_STRUCTURE];
+const FIXED_VALUE_TYPE = [ARRAY_STRUCTURE, HEAP_STRUCTURE, TOPK_STRUCTURE, GRAPH_STRUCTURE, HASH_STRUCTURE];
 
 const openCreate = ref(false);
 const newName = ref('');
@@ -218,6 +226,7 @@ function newConfig() {
   if (newType.value === HEAP_STRUCTURE) return { ...DEFAULT_HEAP_CONFIG };
   if (newType.value === TOPK_STRUCTURE) return { ...DEFAULT_TOPK_CONFIG };
   if (newType.value === GRAPH_STRUCTURE) return { ...DEFAULT_GRAPH_CONFIG };
+  if (newType.value === HASH_STRUCTURE) return { ...DEFAULT_HASH_CONFIG };
   if (isTreeStructure(newType.value)) return { ...DEFAULT_TREE_CONFIG, valueType: newValueType.value };
   return { valueType: newValueType.value, hasTail: newHasTail.value };
 }
